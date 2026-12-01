@@ -7,7 +7,7 @@ import { IV, midi, pc, transposeNote } from '../theory/notes';
 import { rng } from './rng';
 import { DrumHit, Tone, Voice, click, endActivity, ensureAudio, getMix, registerActivity, setActivityLabel, sixteenthBeats, swingBeat, swingRatio, triggerDrum, triggerNotes } from './engine';
 
-export type BackingStyle = 'swing' | 'blues' | 'ballad' | 'bossa' | 'funk';
+export type BackingStyle = 'swing' | 'blues' | 'ballad' | 'bossa' | 'funk' | 'pop';
 export type CompInstrument = 'piano' | 'rhodes';
 export const STYLE_LABEL: Record<BackingStyle, string> = {
   swing: 'Swing (walking)',
@@ -15,6 +15,7 @@ export const STYLE_LABEL: Record<BackingStyle, string> = {
   ballad: 'Balada (escobillas)',
   bossa: 'Bossa nova',
   funk: 'Funk / soul jazz (corcheas rectas)',
+  pop: 'Pop / rock (corcheas rectas)',
 };
 export const COMP_LABEL: Record<CompInstrument, string> = { piano: 'Piano de cola', rhodes: 'Rhodes' };
 
@@ -160,6 +161,13 @@ export function generateBacking(evts: ChordEvent[], style: BackingStyle, seed = 
       const pat = e.bar % 2 === 0 ? [0, 1.5, 3] : [0.5, 2];
       pat.filter((p) => p < e.beats).forEach((p) => pushGtr(p, 0.9, 0.5));
       pushComp(0, e.beats * 0.9, 0.32);
+    } else if (style === 'pop') {
+      // pop / rock: bajo en la fundamental (1 y 3, con corchea de empuje), teclado sostenido, guitarra en corcheas
+      const oct = root + 12 <= BASS_HI ? root + 12 : root;
+      const bassPat: [number, number, number][] = e.beats >= 4 ? [[0, root, 1.4], [1.5, root, 0.45], [2, root, 0.9], [3, fifth, 0.45], [3.5, oct, 0.45]] : [[0, root, e.beats * 0.9]];
+      bassPat.forEach(([p, m, dd]) => out.push({ part: 'bass', beat: beat + p, dur: dd, midis: [m], vel: p === 0 ? 0.88 : 0.7 }));
+      pushComp(0, e.beats * 0.95, 0.42);
+      for (let b = 0; b < e.beats; b += 0.5) pushGtr(b, 0.22, b % 1 ? 0.32 : 0.42);
     } else if (style === 'funk') {
       // bajo sincopado (fundamental, octava, 5ª y aproximación), teclado y guitarra en golpes cortos
       const oct = root + 12 <= BASS_HI ? root + 12 : root;
@@ -203,6 +211,13 @@ export function generateBacking(evts: ChordEvent[], style: BackingStyle, seed = 
       else D(b, 'brush_tap', 0.55);
       if (inBar % 2 === 1) D(b, 'hh_pedal', 0.5);
       if (inBar === 0) D(b, 'kick_soft', 0.3);
+    } else if (style === 'pop') {
+      D(b, 'hh_closed', 0.55);
+      D(b + 0.5, 'hh_closed', 0.35);
+      if (inBar === 0 || inBar === 2) D(b, 'kick', 0.8);
+      if (inBar === 2 && r() < 0.4) D(b + 0.5, 'kick', 0.5);
+      if (inBar % 2 === 1) D(b, 'snare', 0.8);
+      if (lastBar && inBar === 3) D(b + 0.5, 'snare', 0.55);
     } else if (style === 'funk') {
       D(b, 'hh_closed', 0.6);
       D(b + 0.5, 'hh_closed', 0.4);

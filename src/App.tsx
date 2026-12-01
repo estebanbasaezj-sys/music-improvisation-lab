@@ -28,6 +28,8 @@ import { ErrorBoundary, inAppBrowser } from './components/ErrorBoundary';
 import { BandCallPage } from './pages/BandCall';
 import { LevelPage } from './pages/Level';
 import { parseHash } from './router';
+import { PianoPage } from './pages/Piano';
+import { midiReady, useMidi } from './audio/midiIn';
 
 interface NavItem { path: string; label: string; icon: IconName; hint: string }
 
@@ -40,6 +42,7 @@ const PRIMARY: NavItem[] = [
 ];
 /** El resto de herramientas, a un toque desde «Más». */
 const MORE: NavItem[] = [
+  { path: 'piano', label: 'Piano', icon: 'keys', hint: 'Teclado MIDI, acordes, temas y acordes de un video' },
   { path: 'lab', label: 'Laboratorio', icon: 'sliders', hint: 'Taller, cadencias, escalas y acordes' },
   { path: 'estudio', label: 'Sacar solos', icon: 'headphones', hint: 'Separa el instrumento y transcribe' },
   { path: 'canciones', label: 'Canciones', icon: 'note', hint: 'Análisis armónico de standards' },
@@ -124,6 +127,7 @@ export function App() {
     case 'admin': page = <AdminPage />; break;
     case 'planes': page = <PlansPage />; break;
     case 'grandes': page = <GreatsPage />; break;
+    case 'piano': page = <PianoPage />; break;
     default: page = <Home />;
   }
   const active = navSection(seg);
@@ -146,6 +150,7 @@ export function App() {
         </div>
         <a className={`top-chip streak ${currentStreak(s) ? 'on' : ''}`} href="#/hoy" title="Días de racha" aria-label={`${currentStreak(s)} días de racha`}><Icon name="flame" size={18} stroke={2.2} /><b>{currentStreak(s)}</b></a>
         <a className="top-chip xp" href="#/hoy" title="XP de hoy / meta diaria" aria-label={`${xpToday(s)} de ${s.game.dailyGoal} XP hoy`}><Icon name="bolt" size={18} stroke={2.2} /><b>{xpToday(s)}</b><small>/{s.game.dailyGoal}</small></a>
+        <MidiChip />
         <MixButton />
         <SoundBadge />
         {s.instrument === 'sax' && (
@@ -204,4 +209,11 @@ function InAppBanner() {
       <button className="link small" onClick={close} aria-label="Cerrar aviso">Entendido</button>
     </div>
   );
+}
+
+/** Aviso discreto cuando hay un teclado MIDI conectado (lleva a la sección de piano). */
+function MidiChip() {
+  const m = useMidi();
+  if (!midiReady(m)) return null;
+  return <a className="top-chip midi" href="#/piano" title={`Teclado conectado: ${m.devices[0]?.name ?? 'MIDI'}`} aria-label="Teclado MIDI conectado">🎹<b>MIDI</b></a>;
 }

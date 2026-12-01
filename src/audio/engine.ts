@@ -269,6 +269,25 @@ export function triggerNotes(voice: Voice, midis: number[], durSec: number, time
   }
 }
 
+// ---------------- teclado MIDI: sonido sostenido mientras se mantiene la tecla ----------------
+/** Empieza a sonar una nota del piano (o Rhodes) de la app hasta `keyOff`. */
+export function keyOn(m: number, velocity = 0.8) {
+  const mx = ensureGraph();
+  void mx;
+  const keys = getMix().keys;
+  const s = bank.samplers[keys] ?? bank.samplers.piano;
+  const t = Tone.now() + 0.005;
+  if (s) s.triggerAttack(mtof(m), t, velocity);
+  else synth?.piano.triggerAttack(mtof(m), t, velocity);
+}
+export function keyOff(m: number) {
+  const keys = getMix().keys;
+  const s = bank.samplers[keys] ?? bank.samplers.piano;
+  const t = Tone.now() + 0.005;
+  if (s) s.triggerRelease(mtof(m), t);
+  else synth?.piano.triggerRelease(mtof(m), t);
+}
+
 export function triggerDrum(hit: DrumHit, time: number, velocity = 0.8, kit: 'jazz' | 'brush' = 'jazz') {
   const mx = mixer;
   if (!mx) return;

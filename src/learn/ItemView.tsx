@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { midiReady, onMidiNote, useMidi } from '../audio/midiIn';
 import { Item, GenCtx, checkTap, fromConcert, parsePattern } from './items';
 import { FingeringDiagram, MicChord, MicNote, MicSeq, OrderTiles, PairsMatch, RhythmStaff, RhythmTap, midiLabel } from './widgets';
 import { Keyboard } from '../instruments/Keyboard';
@@ -79,15 +80,51 @@ export function ItemView({ item, ctx, onVerdict, locked }: { item: Item; ctx: Ge
   const display = (m: number) => midiLabel(ctx.solfeo)(fromConcert(m, ctx));
   const playTap = async (m: number) => { await ensureAudio(); triggerNotes(ctx.instrument === 'guitar' ? 'guitar' : 'piano', [m], 0.8); };
 
-  const onTap = (m: number) => {
+  const onTap = (m: number, fromMidi = false) => {
     if (locked || a.type !== 'tap') return;
-    playTap(m);
+    if (!fromMidi) playTap(m);
     if (!a.multi) {
       const ok = checkTap(a, [m]);
       setTapped([m]);
       onVerdict({ correct: ok, detail: ok ? '' : `Tocaste ${midiLabel(ctx.solfeo)(m)}.`, measured: true });
     } else setTapped(tapped.includes(m) ? tapped.filter((x) => x !== m) : [...tapped, m]);
   };
+  // ---- teclado MIDI: responder tocando el teclado real ----
+  const ms = useMidi();
+  const midiOn = midiReady(ms);
+  // en piano, los ejercicios «toca con tu instrumento» también se responden por MIDI (más preciso que el micrófono)
+  const midiPlays = midiOn && ctx.instrument === 'piano' && (a.type === 'mic-note' || a.type === 'mic-seq' || a.type === 'mic-chord');
+  const seqIdx = useRef(0);
+  const seqGot = useRef<number[]>([]);
+  useEffect(() => {
+    seqIdx.current = 0; seqGot.current = [];
+    if (locked || !midiOn) return;
+    return onMidiNote((e) => {
+      if (e.type !== 'on') return;
+      const pcOf = (m: number) => ((m % 12) + 12) % 12;
+      if (a.type === 'tap') onTap(e.midi, true);
+      else if (ctx.instrument === 'piano' && a.type === 'mic-note') {
+        const ok = pcOf(e.midi) === pcOf(a.midi);
+        onVerdict({ correct: ok, detail: ok ? 'Tocado en tu teclado (MIDI).' : `Tocaste ${midiLabel(ctx.solfeo)(e.midi)} en tu teclado.`, measured: true });
+      } else if (ctx.instrument === 'piano' && a.type === 'mic-seq') {
+        const want = a.midis[seqIdx.current];
+        seqGot.current.push(e.midi);
+        if (pcOf(e.midi) !== pcOf(want)) {
+          onVerdict({ correct: false, detail: `Nota ${seqIdx.current + 1}: tocaste ${midiLabel(ctx.solfeo)(e.midi)} y era ${midiLabel(ctx.solfeo)(want)}.`, measured: true });
+          return;
+        }
+        seqIdx.current++;
+        if (seqIdx.current >= a.midis.length) onVerdict({ correct: true, detail: `Las ${a.midis.length} notas, en orden (teclado MIDI).`, measured: true });
+      }
+    });
+  }, [item, locked, midiOn]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (locked || !midiPlays || a.type !== 'mic-chord') return;
+    const held = new Set(ms.held.map((m) => ((m % 12) + 12) % 12));
+    const want = new Set(a.pcs.map((p) => ((p % 12) + 12) % 12));
+    if (held.size >= want.size && [...want].every((p) => held.has(p)) && [...held].every((p) => want.has(p))) onVerdict({ correct: true, detail: `Acorde ${a.symbol} tocado en tu teclado (MIDI).`, measured: true });
+  }, [ms.held]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const viewMarks = (): Map<number, Mark> => new Map(tapped.map((m) => [((m % 12) + 12) % 12, { label: midiLabel(ctx.solfeo)(m).replace('♭', 'b').replace('♯', '#'), role: 'chord' as const }]));
   const exact = new Map<number, Mark>(tapped.map((m) => [m, { label: midiLabel(ctx.solfeo)(m).replace('♭', 'b').replace('♯', '#'), role: 'chord' as const }]));
 
@@ -101,7 +138,7 @@ export function ItemView({ item, ctx, onVerdict, locked }: { item: Item; ctx: Ge
       {item.rhythm && a.type !== 'rhythm' && <RhythmStaff pattern={item.rhythm} />}
       {item.view?.type === 'fingering' && item.view.fingering && <div className="center"><FingeringDiagram note={item.view.fingering} size={1.1} /></div>}
       {item.view?.type === 'keyboard' && (
-        <Keyboard low={48} high={84} exact={a.type === 'tap' ? exact : item.view.midi !== undefined ? new Map([[item.view.midi, { label: a.type === 'mic-note' ? display(fromConcert(item.view.midi, ctx)) : '?', role: 'root' as const }]]) : undefined} onPlay={a.type === 'tap' ? onTap : playTap} />
+        <Keyboard low={48} high={84} pressed={midiOn ? ms.held : undefined} exact={a.type === 'tap' ? exact : item.view.midi !== undefined ? new Map([[item.view.midi, { label: a.type === 'mic-note' ? display(fromConcert(item.view.midi, ctx)) : '?', role: 'root' as const }]]) : undefined} onPlay={a.type === 'tap' ? onTap : playTap} />
       )}
       {item.view?.type === 'fretboard' && (
         <Fretboard marks={a.type === 'tap' ? viewMarks() : new Map()} question={item.view.fret} onPlay={a.type === 'tap' ? onTap : playTap} frets={12} />
@@ -131,9 +168,11 @@ export function ItemView({ item, ctx, onVerdict, locked }: { item: Item; ctx: Ge
           <button className="btn primary" disabled={locked || tapped.length < 2} onClick={() => { const ok = checkTap(a, tapped); onVerdict({ correct: ok, detail: '', measured: true }); }}>Comprobar</button>
         </div>
       )}
-      {a.type === 'mic-note' && !locked && <MicNote target={a.midi} display={display} onResult={(ok, d) => onVerdict({ correct: ok, detail: d, measured: true })} onSkip={() => onVerdict({ correct: true, detail: '', measured: false, skipped: true })} />}
-      {a.type === 'mic-seq' && !locked && <MicSeq targets={a.midis} display={display} onResult={(ok, d) => onVerdict({ correct: ok, detail: d, measured: true })} onSkip={() => onVerdict({ correct: true, detail: '', measured: false, skipped: true })} />}
-      {a.type === 'mic-chord' && !locked && <MicChord pcs={a.pcs} root={a.root} symbol={a.symbol} onResult={(ok, d, m) => onVerdict({ correct: ok, detail: d, measured: m })} onSkip={() => onVerdict({ correct: true, detail: '', measured: false, skipped: true })} />}
+      {midiPlays && !locked && <p className="midi-answer">🎹 Responde tocando tu teclado MIDI{a.type === 'mic-chord' ? ': mantén el acorde presionado' : a.type === 'mic-seq' ? ': las notas en orden' : ''}.</p>}
+      {(a.type === 'tap') && midiOn && !locked && <p className="midi-answer small">🎹 También puedes responder con tu teclado MIDI.</p>}
+      {a.type === 'mic-note' && !locked && !midiPlays && <MicNote target={a.midi} display={display} onResult={(ok, d) => onVerdict({ correct: ok, detail: d, measured: true })} onSkip={() => onVerdict({ correct: true, detail: '', measured: false, skipped: true })} />}
+      {a.type === 'mic-seq' && !locked && !midiPlays && <MicSeq targets={a.midis} display={display} onResult={(ok, d) => onVerdict({ correct: ok, detail: d, measured: true })} onSkip={() => onVerdict({ correct: true, detail: '', measured: false, skipped: true })} />}
+      {a.type === 'mic-chord' && !locked && !midiPlays && <MicChord pcs={a.pcs} root={a.root} symbol={a.symbol} onResult={(ok, d, m) => onVerdict({ correct: ok, detail: d, measured: m })} onSkip={() => onVerdict({ correct: true, detail: '', measured: false, skipped: true })} />}
       {a.type === 'rhythm' && !locked && item.rhythm && <RhythmTap pattern={item.rhythm} bpm={a.bpm} swing={(item.spec as { swing?: boolean }).swing} onResult={(ok, d) => onVerdict({ correct: ok, detail: d, measured: true })} onSkip={() => onVerdict({ correct: true, detail: '', measured: false, skipped: true })} />}
       {a.type === 'order' && !locked && <OrderTiles tiles={a.tiles} onDone={(seq) => onVerdict({ correct: seq.join() === a.correct.join(), detail: '', measured: true })} />}
       {a.type === 'pairs' && !locked && <PairsMatch pairs={a.pairs} onDone={(m) => onVerdict({ correct: m === 0, detail: m ? `${m} intento(s) fallido(s).` : '', measured: true })} />}

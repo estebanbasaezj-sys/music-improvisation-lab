@@ -54,6 +54,15 @@ El contenido nunca duplica lógica musical: una lección declara «escala X en t
 - **Cierre de cada intento**: tras tocar con la base, qué lograste y qué hacer ahora (repetir, grabar una toma, escuchar la toma, guardar la frase) y una autoevaluación de un toque. En el ejercicio de pulso, si no se registra ningún golpe: *Repetir este patrón*, *Escuchar la cuenta* o *Bajar el tempo*. El micrófono se pide solo al elegir grabar o medir.
 - **Canciones ↔ Repertorio**: enlaces en ambos sentidos; cada frase del análisis tiene **Practicar estos compases**, que abre el tema con la base preparada en esos compases. Antes de reproducir se elige entre *Grabación de referencia*, *Ejercicio sobre la armonía* y *Tocar con la base*.
 
+## Piano: teclado MIDI, acordes, temas y acordes de un video
+
+Sección **Piano** (en «Más», o en «Hoy» si tu instrumento es el piano):
+
+- **Teclado MIDI** (Web MIDI: Chrome, Edge y Opera en computador; Chrome en Android. Safari no lo admite). Se conecta por USB o Bluetooth MIDI, se reconecta solo la próxima vez, ilumina en pantalla las teclas que tocas (con pedal de sustain), dice qué acorde formas (inversiones incluidas) y puede sonar con el piano de la app. Los ejercicios del Camino de piano también se responden tocando el teclado.
+- **Acordes**: tríadas, inversiones, séptimas, shells de jazz (1-3-7), voicings sin fundamental (A) y acordes del pop, con el teclado en pantalla iluminado (fundamental, notas guía y resto en colores distintos), digitación y «Escuchar». Con MIDI, las teclas correctas se pintan de verde, las sobrantes de rojo, y la app dice qué falta. «Reto: 10 acordes al azar».
+- **Temas**: clásicos pop (Let It Be, Imagine, Stand by Me, Clocks y secciones de Bohemian Rhapsody y We Are the Champions; solo los acordes, contrastados con varias fuentes y marcados «versión simplificada» cuando difieren) y jazz sencillo del repertorio. Se elige patrón (bloques, balada arpegiada, pop en corcheas, negras, Charleston, bossa), voicing (shells o sin fundamental) y mano (izquierda, derecha o ambas). Barra de práctica común, teclado con el acorde actual y el siguiente, y **modo espera**: avanza solo cuando tocas el acorde correcto.
+- **Acordes de un video**: la app escucha el audio de la pestaña (un video de YouTube, en computador), el micrófono o un archivo de audio propio, reconoce los acordes de forma aproximada, los ilumina en el teclado y arma la progresión para practicarla con la base y el modo espera. No descarga ni guarda el audio.
+
 ## Aprendizaje por niveles (estilo Duolingo)
 
 - **Camino** por instrumento con 6 niveles: 0 Primeros pasos (desde cero) → 1 Fundamentos → 2 Blues e improvisación → 3 Lenguaje del jazz → 4 Standards y bebop → 5 Maestría. Cada unidad tiene nodos *Aprende* (consejos + ejercicios fáciles), *Practica*, *Toca* (taller, acompañamiento, canción o estudio) y *Desafío* (3 vidas). Se puede **saltar con prueba** a cualquier unidad.

@@ -126,6 +126,7 @@ export function Home() {
 
       <h2 className="sec-title">Más formas de practicar</h2>
       <div className="practice-grid">
+        <a className={`pcard ${inst === 'piano' ? 'feature' : ''}`} href="#/piano"><span aria-hidden="true">🎹</span><b>Piano</b><small>Teclado MIDI, acordes, temas pop y jazz</small></a>
         <a className="pcard" href="#/sesion"><span aria-hidden="true">⏱</span><b>Sesión guiada</b><small>{s.guided[inst] ? 'Tienes una sesión empezada' : '10–45 min por bloques'}</small></a>
         <a className="pcard" href={`${BAND_ROUTE}`}><span aria-hidden="true">🎺</span><b>Responde a la banda</b><small>Llamada y respuesta, {BAND_MINUTES} min</small></a>
         <a className="pcard" href="#/repaso"><span aria-hidden="true">🔁</span><b>Repasar errores</b><small>{mistakes ? `${mistakes} ejercicio(s) que fallaste` : 'Sin errores pendientes'}</small></a>

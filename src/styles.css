@@ -1353,3 +1353,69 @@ a.ds:hover { border-color: var(--accent2); }
 .ds-xp span, .ds-level > span { white-space: nowrap; }
 .ds-xp { order: 1; } .ds-level { order: 2; } .ds-streak { order: 3; } .ds-ach { order: 4; }
 @media (max-width: 640px) { .rec-card .rc-art .inst-art { width: 64px !important; height: 64px !important; } }
+
+/* =====================================================================
+   v6 · piano: teclado MIDI, acordes, temas y acordes de un video
+   ===================================================================== */
+.st-pop { --st: #ff6fa8; }
+/* teclas: lo que tocas (MIDI), bien o sobrante, y el acorde siguiente */
+.wkey.press { fill: #b9d4ff; }
+.bkey.press { fill: #3d6fc4; }
+.wkey.press.hit, .bkey.press.hit { fill: var(--green); }
+.wkey.press.miss, .bkey.press.miss { fill: var(--red); }
+.wkey.preview:not(.mk) { fill: color-mix(in srgb, var(--accent) 22%, #f8f6f0); }
+.bkey.preview:not(.mk) { fill: color-mix(in srgb, var(--accent) 45%, #222); }
+.press-label { fill: #0b1a33 !important; font-weight: 900; }
+.bkey ~ g .press-label { fill: #fff !important; }
+.legend-keys { display: flex; flex-wrap: wrap; gap: .2rem .7rem; align-items: center; }
+.legend-keys .lg { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: .25rem; vertical-align: -1px; }
+.lg.r { background: var(--accent); } .lg.g { background: var(--accent2); } .lg.c { background: var(--blue); } .lg.hit { background: var(--green); } .lg.miss { background: var(--red); }
+
+.piano-tabs { margin: .2rem 0 .8rem; }
+.midi-card { display: flex; flex-direction: column; gap: .45rem; border: 2px dashed var(--line); border-radius: 16px; padding: .75rem .9rem; margin: .6rem 0; background: var(--card); }
+.midi-card.ok { border-style: solid; border-color: color-mix(in srgb, var(--green) 60%, var(--line)); background: color-mix(in srgb, var(--green) 7%, var(--card)); }
+.midi-card.warnish { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.midi-card .mc-row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; justify-content: space-between; }
+.midi-card .mc-state { flex: 1 1 260px; font-weight: 700; }
+.midi-card.compact { padding: .55rem .7rem; }
+.top-chip.midi { color: var(--green); }
+
+.live-kb .lk-head, .tk-now { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; align-items: center; margin-bottom: .5rem; }
+.lk-chord, .tk-now > div:first-child, .tk-next, .fn-big { display: flex; flex-direction: column; min-width: 7rem; }
+.lk-chord small, .tk-now small, .fn-big small { font-size: .72rem; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.lk-chord b, .tk-now > div:first-child b, .fn-big b { font-size: 2.1rem; font-weight: 900; line-height: 1.1; }
+.tk-next b { font-size: 1.3rem; color: var(--muted); }
+.lk-notes { display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; flex: 1; }
+
+.family-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .5rem; margin: .4rem 0 .6rem; }
+.seg-card.fam { min-height: 72px; align-items: flex-start; text-align: left; }
+.ct-controls .chip-row { margin: .35rem 0; }
+.chord-card { transition: box-shadow .2s, border-color .2s; }
+.chord-card.flash { border-color: var(--green); box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 35%, transparent); }
+.cc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: .6rem; flex-wrap: wrap; margin-bottom: .5rem; }
+.cc-top > div { display: flex; flex-direction: column; }
+.cc-name { font-size: 2rem; font-weight: 900; line-height: 1.1; }
+.cc-feedback { min-height: 1.8rem; margin: .5rem 0 .2rem; }
+.cc-feedback .ok { font-size: 1.2rem; }
+.drill-head { font-size: 1.05rem; }
+
+button.tune-card { font: inherit; text-align: left; cursor: pointer; }
+.tune-card.mine { --st: var(--accent2); width: 100%; margin: .4rem 0; padding-bottom: .9rem; }
+.tune-card .pill { align-self: flex-start; }
+.piano-chart .cell { cursor: default; }
+.tune-kb .tk-notes { color: var(--muted); font-weight: 700; }
+.wait-card h3 { margin-bottom: .3rem; }
+.ref-video summary { cursor: pointer; }
+.ref-video[open] summary { margin-bottom: .6rem; }
+
+.level-meter { display: inline-block; width: 120px; height: 10px; border-radius: 999px; background: var(--bg2); border: 1px solid var(--line); overflow: hidden; }
+.level-meter span { display: block; height: 100%; background: var(--accent2); transition: width .15s; }
+.finder-now .fn-big { margin-bottom: .5rem; }
+.timeline { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .6rem; max-height: 9.5rem; overflow-y: auto; }
+.tl-chip { padding: .2rem .55rem; border-radius: 999px; background: var(--bg2); border: 2px solid var(--line); font-weight: 800; font-size: .88rem; }
+.tl-chip.on { border-color: var(--accent2); background: color-mix(in srgb, var(--accent2) 16%, var(--card)); }
+.midi-answer { background: color-mix(in srgb, var(--green) 10%, var(--card)); border: 2px solid color-mix(in srgb, var(--green) 45%, var(--line)); border-radius: 12px; padding: .45rem .7rem; font-weight: 800; text-align: center; }
+@media (max-width: 640px) {
+  .lk-chord b, .tk-now > div:first-child b, .fn-big b, .cc-name { font-size: 1.7rem; }
+  .family-grid { grid-template-columns: 1fr 1fr; }
+}

@@ -5,6 +5,7 @@ import { App } from './App';
 import './styles.css';
 import { loadSamples } from './audio/engine';
 import { installAudioUnlock } from './audio/unlock';
+import { autoConnectMidi } from './audio/midiIn';
 import { startTelemetry } from './telemetry/telemetry';
 import { ErrorBoundary } from './components/ErrorBoundary';
 
@@ -12,6 +13,9 @@ startTelemetry();
 
 // en celulares el audio solo arranca dentro de un toque: se escucha cada toque de la página
 installAudioUnlock();
+
+// si el alumno ya conectó su teclado MIDI antes, se reconecta solo
+autoConnectMidi();
 
 // descarga y decodifica las muestras en segundo plano (no necesita gesto del usuario)
 void loadSamples();

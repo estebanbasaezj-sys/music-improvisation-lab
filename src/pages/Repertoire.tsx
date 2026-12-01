@@ -20,6 +20,7 @@ import { ImprovAnalyzer } from '../learn/ImprovAnalyzer';
 import { FREE_TUNES } from '../product/plans';
 import { ProBadge, ProNote } from '../components/ProNote';
 import { trackFeature } from '../telemetry/telemetry';
+import { JAZZ_FOR_PIANO } from '../content/piano';
 
 /** En el plan gratuito, los primeros temas del repertorio están completos. */
 export const tuneLocked = (plan: string, id: string) => plan !== 'pro' && TUNES.findIndex((t) => t.id === id) >= FREE_TUNES;
@@ -240,7 +241,10 @@ function TuneBody({ id }: { id: string }) {
     <div className="page tune-page">
       <div className="row between wrap">
         <a href="#/repertorio" className="back">← Repertorio</a>
-        {tune.songId && <a className="link-chip" href={`#/cancion/${tune.songId}`}>📘 Análisis y tareas en Canciones</a>}
+        <span className="row gap wrap">
+          {tune.songId && <a className="link-chip" href={`#/cancion/${tune.songId}`}>📘 Análisis y tareas en Canciones</a>}
+          {t.instrument === 'piano' && JAZZ_FOR_PIANO.some((j) => j.tuneId === tune.id) && <a className="link-chip" href={`#/piano?tab=temas&tema=${tune.id}`}>🎹 Voicings y modo espera en Piano</a>}
+        </span>
       </div>
       <div className={`tune-head st-${tune.style}`}>
         <div className="th-main">

@@ -2,6 +2,7 @@
 // qué alturas detectó y cuántas notas objetivo aparecieron en orden. No evalúa ritmo ni sonido.
 import { useEffect, useRef, useState } from 'react';
 import { NoteSegmenter, PitchListener, compareSequences, freqToMidi, isEmbedded, micErrorText } from '../recording/pitch';
+import { releaseText } from '../audio/mic';
 import { UploadCheck } from '../learn/UploadCheck';
 import { pitchFromMidi } from '../theory/notes';
 import { addEvidence } from '../progress/store';
@@ -37,7 +38,7 @@ export function PitchCheck({ target, skill }: { target?: number[]; skill?: 's_fr
           setLive(m === null ? null : { midi: Math.round(m), cents: Math.round((m - Math.round(m)) * 100) });
           if (seg.current.notes.length !== played.length) setPlayed(seg.current.notes.map((n) => n.midi));
         }
-      });
+      }, (why) => { setOn(false); setLive(null); setErr(releaseText(why) || null); });
       setOn(true);
     } catch (e) {
       setErr(micErrorText(e));

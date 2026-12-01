@@ -6,6 +6,7 @@
 // durante la cuenta mide qué tan fuerte llega el clic al micrófono (calibración) y, mientras suena el
 // ritmo, en la ventana de cada clic solo acepta golpes claramente más fuertes que ese clic.
 import { Tone } from '../audio/engine';
+import { MicHandle, MicReleaseReason, micClosedError, openMic } from '../audio/mic';
 
 export interface ClapEvent { time: number; level: number }
 
@@ -56,19 +57,24 @@ export class ClapDetector {
 }
 
 export class ClapListener {
-  private stream: MediaStream | null = null;
+  private mic: MicHandle | null = null;
   private nodes: AudioNode[] = [];
   private det: ClapDetector | null = null;
   active = false;
 
-  async start(onClap: (e: ClapEvent) => void, onLevel?: (rms: number) => void) {
-    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  /** `onRelease`: la app apagó el micrófono por su cuenta (cambio de pantalla o segundo plano). */
+  async start(onClap: (e: ClapEvent) => void, onLevel?: (rms: number) => void, onRelease?: (why: MicReleaseReason) => void) {
+    this.stop();
+    const mic = openMic({ echoCancellation: false, noiseSuppression: false, autoGainControl: false }, (why) => { this.stop(); onRelease?.(why); });
+    this.mic = mic;
+    const stream = await mic.ready;
     const ctx = Tone.getContext().rawContext as AudioContext;
     if (ctx.state !== 'running') await ctx.resume().catch(() => undefined);
-    const track = this.stream.getAudioTracks()[0];
+    if (this.mic !== mic) { mic.close(); throw micClosedError(); }
+    const track = stream.getAudioTracks()[0];
     const lat = (track?.getSettings() as MediaTrackSettings & { latency?: number })?.latency;
     this.det = new ClapDetector(onClap, typeof lat === 'number' && lat > 0 && lat < 0.2 ? lat : 0.015);
-    const src = ctx.createMediaStreamSource(this.stream);
+    const src = ctx.createMediaStreamSource(stream);
     const hp = ctx.createBiquadFilter();
     hp.type = 'highpass';
     hp.frequency.value = 1100; // las palmas son ricas en agudos; así se ignora gran parte del bajo y la voz
@@ -95,7 +101,7 @@ export class ClapListener {
     const sp = this.nodes[2] as ScriptProcessorNode | undefined;
     if (sp) sp.onaudioprocess = null;
     this.nodes = [];
-    this.stream?.getTracks().forEach((t) => t.stop());
-    this.stream = null;
+    this.mic?.close();
+    this.mic = null;
   }
 }

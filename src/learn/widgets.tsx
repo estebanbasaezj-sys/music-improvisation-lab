@@ -5,6 +5,7 @@ import { TimeStaff } from '../instruments/TimeStaff';
 import { rhythmOnsets, scoreRhythm } from './items';
 import { Tone, ensureAudio, triggerDrum, click, cancelScheduled, waitSamples } from '../audio/engine';
 import { ClapListener } from '../recording/onsets';
+import { openMic, releaseText } from '../audio/mic';
 import { NoteSegmenter, PitchListener, compareSequences, freqToMidi, isEmbedded, micErrorText, newAudioContext } from '../recording/pitch';
 import { UploadCheck } from './UploadCheck';
 import { chordScores, chromaFromMagnitudes, PC_NAMES } from '../audio/analysis';
@@ -90,13 +91,18 @@ export function RhythmTap({ pattern, bpm: bpm0, swing, onResult, initialMode = '
       try {
         await ensureAudio();
         const cl = new ClapListener();
-        await cl.start((e) => { if (!register(e.time) && phaseRef.current !== 'count') setHeard((h) => h + 1); }, (r) => setLevel(r));
+        clap.current = cl; // antes de esperar el permiso: si se sale de la pantalla, la limpieza lo cancela
+        await cl.start(
+          (e) => { if (!register(e.time) && phaseRef.current !== 'count') setHeard((h) => h + 1); },
+          (r) => setLevel(r),
+          (why) => { if (!alive) return; clap.current = null; setMicErr(releaseText(why)); setMode('pad'); },
+        );
         if (!alive) { cl.stop(); return; }
-        clap.current = cl;
         await new Promise((r) => setTimeout(r, 400)); // dejar que el audio se estabilice
         if (alive) setMic('ready');
       } catch (e) {
         if (!alive) return;
+        clap.current = null;
         setMicErr(micErrorText(e));
         setMode('pad');
       }
@@ -229,7 +235,7 @@ export function MicNote({ target, display, onResult, onSkip }: { target: number;
     try {
       const pl = new PitchListener();
       l.current = pl;
-      await pl.start((r, t) => {
+      const run = pl.start((r, t) => {
         if (done.current) return;
         if (!r) { since.current = null; setLive(null); setHold(0); return; }
         const m = freqToMidi(r.freq);
@@ -247,7 +253,8 @@ export function MicNote({ target, display, onResult, onSkip }: { target: number;
             onResult(true, `Detectado ${display(rm)} (${cents > 0 ? '+' : ''}${cents} cents)${rm !== target ? ' — en otra octava, también vale' : ''}.`);
           }
         } else { since.current = null; setHold(0); }
-      });
+      }, (why) => { setOn(false); setLive(null); setErr(releaseText(why)); });
+      await run;
       setOn(true);
     } catch (e) { setErr(micErrorText(e)); }
   };
@@ -283,7 +290,7 @@ export function MicSeq({ targets, display, onResult, onSkip }: { targets: number
       const pl = new PitchListener();
       l.current = pl;
       let n = 0;
-      await pl.start((r, t) => {
+      const run = pl.start((r, t) => {
         seg.current.push(r ? freqToMidi(r.freq) : null, t);
         if (seg.current.notes.length !== n) {
           n = seg.current.notes.length;
@@ -291,7 +298,8 @@ export function MicSeq({ targets, display, onResult, onSkip }: { targets: number
           setPlayed(ps);
           if (compareSequences(targets, ps).correct === targets.length) { pl.stop(); setOn(false); onResult(true, `¡Todas las notas en orden! (${targets.length}/${targets.length})`); }
         }
-      });
+      }, (why) => { setOn(false); setErr(releaseText(why)); });
+      await run;
       setOn(true);
     } catch (e) { setErr(micErrorText(e)); }
   };
@@ -323,18 +331,26 @@ export function MicChord({ pcs, root, symbol, onResult, onSkip }: { pcs: number[
   const start = async () => {
     setErr('');
     try {
+      stopRef.current();
       const ctx = newAudioContext(); // antes de pedir el micrófono (iPhone: dentro del toque)
+      let id = 0;
+      let live = true;
+      const mic = openMic({ echoCancellation: false, noiseSuppression: false, autoGainControl: false }, (why) => { cleanup(); setErr(releaseText(why)); });
+      // se guarda antes de esperar el permiso: si se sale de la pantalla mientras el navegador pregunta, se cancela
+      const cleanup = () => { live = false; clearInterval(id); mic.close(); void ctx.close().catch(() => undefined); setOn(false); };
+      stopRef.current = cleanup;
       let stream: MediaStream;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-      } catch (e) { void ctx.close().catch(() => undefined); throw e; }
+        stream = await mic.ready;
+      } catch (e) { cleanup(); throw e; }
       if (ctx.state !== 'running') await ctx.resume().catch(() => undefined);
+      if (!live) return;
       const an = ctx.createAnalyser();
       an.fftSize = 8192;
       ctx.createMediaStreamSource(stream).connect(an);
       const db = new Float32Array(an.frequencyBinCount);
       const mag = new Float32Array(an.frequencyBinCount);
-      const id = window.setInterval(() => {
+      id = window.setInterval(() => {
         an.getFloatFrequencyData(db);
         let energy = 0;
         for (let i = 0; i < db.length; i++) { mag[i] = Math.pow(10, db[i] / 20); energy += mag[i]; }
@@ -347,8 +363,6 @@ export function MicChord({ pcs, root, symbol, onResult, onSkip }: { pcs: number[
         if (target && (top[0] === target || top[1] === target)) hits.current++; else hits.current = 0;
         if (hits.current >= 4) { cleanup(); onResult(true, `Detectado ${symbol} (estimación por cromagrama).`, true); }
       }, 120);
-      const cleanup = () => { clearInterval(id); stream.getTracks().forEach((t) => t.stop()); ctx.close(); setOn(false); };
-      stopRef.current = cleanup;
       setOn(true);
     } catch (e) { setErr(micErrorText(e)); }
   };

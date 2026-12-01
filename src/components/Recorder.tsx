@@ -3,6 +3,7 @@ import { saveRecording } from '../recording/db';
 import { addEvidence, today } from '../progress/store';
 import { useTransposer } from './common';
 import { isEmbedded, micErrorText } from '../recording/pitch';
+import { MicHandle, openMic, releaseText } from '../audio/mic';
 
 export function Recorder({ context, criteria, onSaved }: { context: string; criteria?: string[]; onSaved?: () => void }) {
   const t = useTransposer();
@@ -17,14 +18,22 @@ export function Recorder({ context, criteria, onSaved }: { context: string; crit
   const chunks = useRef<Blob[]>([]);
   const blob = useRef<Blob | null>(null);
   const timer = useRef<number>(0);
-  const stream = useRef<MediaStream | null>(null);
-  useEffect(() => () => { clearInterval(timer.current); stream.current?.getTracks().forEach((x) => x.stop()); if (url) URL.revokeObjectURL(url); }, [url]);
+  const mic = useRef<MicHandle | null>(null);
+  useEffect(() => () => { clearInterval(timer.current); mic.current?.close(); if (url) URL.revokeObjectURL(url); }, [url]);
 
   const start = async () => {
     setErr(null);
     try {
-      stream.current = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
-      const mr = new MediaRecorder(stream.current);
+      mic.current?.close();
+      // si la app apaga el micrófono (cambio de pantalla o segundo plano) se conserva lo grabado hasta ahí
+      const m = openMic({ echoCancellation: false, noiseSuppression: false }, (why) => {
+        clearInterval(timer.current);
+        if (rec.current?.state === 'recording') rec.current.stop();
+        setErr(releaseText(why) || null);
+      });
+      mic.current = m;
+      const s = await m.ready;
+      const mr = new MediaRecorder(s);
       chunks.current = [];
       mr.ondataavailable = (e) => e.data.size && chunks.current.push(e.data);
       mr.onstop = () => {
@@ -32,7 +41,7 @@ export function Recorder({ context, criteria, onSaved }: { context: string; crit
         blob.current = b;
         setUrl(URL.createObjectURL(b));
         setState('review');
-        stream.current?.getTracks().forEach((x) => x.stop());
+        m.close();
       };
       mr.start();
       rec.current = mr;

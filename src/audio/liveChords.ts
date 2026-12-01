@@ -3,6 +3,7 @@
 // harías tú: no descarga ni guarda el audio, solo anota los acordes que reconoce (de forma aproximada).
 import { chordScores, chromaFromMagnitudes, detectKey } from './analysis';
 import { newAudioContext } from '../recording/pitch';
+import { MicHandle, MicReleaseReason, micClosedError, openMic } from './mic';
 
 export type ChordVocab = 'simple' | 'jazz';
 export interface LiveChord { root: number; quality: string }
@@ -23,12 +24,15 @@ export const canCaptureThisTab = () => typeof navigator !== 'undefined' && !!nav
 export class LiveChordListener {
   private ctx: AudioContext | null = null;
   private stream: MediaStream | null = null;
+  private mic: MicHandle | null = null;
   private timer = 0;
-  private onEnded: (() => void) | null = null;
+  private run = 0;
+  private onEnded: ((why?: MicReleaseReason) => void) | null = null;
 
   /** `source`: 'tab' (audio de esta pestaña, solo computador) o 'mic'. Llamar desde un toque. */
-  async start(source: 'tab' | 'mic', vocab: ChordVocab, onUpdate: (s: LiveState) => void, onEnded?: () => void) {
+  async start(source: 'tab' | 'mic', vocab: ChordVocab, onUpdate: (s: LiveState) => void, onEnded?: (why?: MicReleaseReason) => void) {
     this.stop();
+    const run = this.run;
     this.onEnded = onEnded ?? null;
     const ctx = newAudioContext(); // dentro del toque (iPhone)
     this.ctx = ctx;
@@ -39,21 +43,28 @@ export class LiveChordListener {
           audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false },
           preferCurrentTab: true, selfBrowserSurface: 'include', surfaceSwitching: 'exclude', systemAudio: 'include',
         } as DisplayMediaStreamOptions;
-        this.stream = await navigator.mediaDevices.getDisplayMedia(constraints);
-        if (!this.stream.getAudioTracks().length) {
+        const st = await navigator.mediaDevices.getDisplayMedia(constraints);
+        // se detuvo (o se salió de la pantalla) mientras el navegador preguntaba: se suelta de inmediato
+        if (run !== this.run) { st.getTracks().forEach((t) => t.stop()); throw micClosedError(); }
+        this.stream = st;
+        if (!st.getAudioTracks().length) {
           this.stop();
           throw new Error('No se compartió el audio. Vuelve a intentarlo, elige «Esta pestaña» y activa «Compartir también el audio de la pestaña».');
         }
       } else {
-        this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+        const mic = openMic({ echoCancellation: false, noiseSuppression: false, autoGainControl: false }, (why) => { const cb = this.onEnded; this.stop(); cb?.(why); });
+        this.mic = mic;
+        this.stream = await mic.ready;
       }
     } catch (e) {
       void ctx.close().catch(() => undefined);
-      this.ctx = null;
+      if (this.ctx === ctx) this.ctx = null;
       throw e;
     }
+    if (!this.stream) throw micClosedError();
     this.stream.getTracks().forEach((t) => t.addEventListener('ended', () => { this.stop(); this.onEnded?.(); }));
     if (ctx.state !== 'running') await ctx.resume().catch(() => undefined);
+    if (run !== this.run || !this.stream) throw micClosedError();
     const src = ctx.createMediaStreamSource(new MediaStream(this.stream.getAudioTracks()));
     const an = ctx.createAnalyser();
     an.fftSize = 8192;
@@ -106,8 +117,11 @@ export class LiveChordListener {
   }
 
   stop() {
+    this.run++;
     clearInterval(this.timer);
     this.timer = 0;
+    this.mic?.close();
+    this.mic = null;
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = null;
     void this.ctx?.close().catch(() => undefined);

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { saveRecording } from '../recording/db';
 import { micErrorText } from '../recording/pitch';
+import { MicHandle, openMic, releaseText } from '../audio/mic';
 import { InstrumentId } from '../theory/instruments';
 import { today } from '../progress/store';
 
@@ -25,15 +26,15 @@ export function useTake(instrument: InstrumentId): Take {
   const [secs, setSecs] = useState(0);
   const [saved, setSaved] = useState(false);
   const rec = useRef<MediaRecorder | null>(null);
-  const stream = useRef<MediaStream | null>(null);
+  const mic = useRef<MicHandle | null>(null);
   const chunks = useRef<Blob[]>([]);
   const blob = useRef<Blob | null>(null);
   const t0 = useRef(0);
   const tick = useRef(0);
   useEffect(() => () => {
     clearInterval(tick.current);
-    stream.current?.getTracks().forEach((t) => t.stop());
     if (rec.current?.state === 'recording') rec.current.stop();
+    mic.current?.close();
   }, []);
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
 
@@ -41,8 +42,15 @@ export function useTake(instrument: InstrumentId): Take {
     setErr('');
     setState('asking');
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
-      stream.current = s;
+      mic.current?.close();
+      // si la app apaga el micrófono (cambio de pantalla o segundo plano) se conserva lo grabado hasta ahí
+      const m = openMic({ echoCancellation: false, noiseSuppression: false }, (why) => {
+        clearInterval(tick.current);
+        if (rec.current?.state === 'recording') rec.current.stop();
+        setErr(releaseText(why));
+      });
+      mic.current = m;
+      const s = await m.ready;
       const mr = new MediaRecorder(s);
       chunks.current = [];
       mr.ondataavailable = (e) => { if (e.data.size) chunks.current.push(e.data); };
@@ -52,7 +60,7 @@ export function useTake(instrument: InstrumentId): Take {
         blob.current = b;
         setUrl((old) => { if (old) URL.revokeObjectURL(old); return URL.createObjectURL(b); });
         setState('ready');
-        s.getTracks().forEach((t) => t.stop());
+        m.close();
       };
       mr.start();
       rec.current = mr;

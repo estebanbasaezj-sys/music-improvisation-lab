@@ -56,7 +56,8 @@ export function ImprovAnalyzer({ events, keyRoot, blues, style, bpm, choruses = 
     try {
       const l = new PitchListener();
       listener.current = l;
-      await l.start((r, t) => seg.current.push(r ? freqToMidi(r.freq) : null, t));
+      // si la app apaga el micrófono (cambio de pantalla o segundo plano) se analiza lo tocado hasta ahí
+      await l.start((r, t) => seg.current.push(r ? freqToMidi(r.freq) : null, t), () => { if (player.current) stop(); });
     } catch (e) { setErr(micErrorText(e)); return; }
     const p = new BackingPlayer({
       style, bpm, countIn: true, metronome: false,

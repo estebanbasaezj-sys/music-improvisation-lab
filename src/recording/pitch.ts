@@ -1,6 +1,8 @@
 // Detección de altura monofónica (algoritmo YIN simplificado). Fiable para una sola nota sostenida
 // (saxofón, voz, una nota de guitarra o piano). NO detecta acordes.
 
+import { isMicClosed, MicHandle, MicReleaseReason, micClosedError, openMic } from '../audio/mic';
+
 export interface PitchResult {
   freq: number;
   clarity: number; // 0..1 (1 = periodicidad perfecta)
@@ -108,24 +110,37 @@ export function newAudioContext(): AudioContext {
 /** Escucha el micrófono y reporta alturas. */
 export class PitchListener {
   private ctx: AudioContext | null = null;
-  private stream: MediaStream | null = null;
+  private mic: MicHandle | null = null;
   private raf = 0;
-  async start(onPitch: (r: PitchResult | null, tMs: number) => void) {
+  /** `onRelease`: la app apagó el micrófono por su cuenta (cambio de pantalla o segundo plano). */
+  async start(onPitch: (r: PitchResult | null, tMs: number) => void, onRelease?: (why: MicReleaseReason) => void) {
+    this.stop();
     // el contexto se crea ANTES de pedir el micrófono, todavía dentro del toque: en iPhone uno creado después
     // queda suspendido y el análisis no recibe sonido
-    this.ctx = newAudioContext();
+    const ctx = newAudioContext();
+    this.ctx = ctx;
+    const mic = openMic({ echoCancellation: false, noiseSuppression: false, autoGainControl: false }, (why) => { this.stop(); onRelease?.(why); });
+    this.mic = mic;
+    let stream: MediaStream;
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-    } catch (e) { void this.ctx.close().catch(() => undefined); this.ctx = null; throw e; }
-    if (this.ctx.state !== 'running') await this.ctx.resume().catch(() => undefined);
-    const src = this.ctx.createMediaStreamSource(this.stream);
-    const an = this.ctx.createAnalyser();
+      stream = await mic.ready;
+    } catch (e) {
+      void ctx.close().catch(() => undefined);
+      if (this.ctx === ctx) this.ctx = null;
+      throw e;
+    }
+    if (ctx.state !== 'running') await ctx.resume().catch(() => undefined);
+    // si se detuvo mientras se reanudaba el audio, no se empieza a escuchar
+    if (this.mic !== mic) { mic.close(); throw micClosedError(); }
+    const src = ctx.createMediaStreamSource(stream);
+    const an = ctx.createAnalyser();
     an.fftSize = 2048;
     src.connect(an);
     const buf = new Float32Array(an.fftSize);
     const loop = () => {
+      if (this.mic !== mic) return;
       an.getFloatTimeDomainData(buf);
-      const r = detectPitch(buf, this.ctx!.sampleRate);
+      const r = detectPitch(buf, ctx.sampleRate);
       onPitch(r && r.clarity > 0.85 ? r : null, performance.now());
       this.raf = requestAnimationFrame(loop);
     };
@@ -133,10 +148,10 @@ export class PitchListener {
   }
   stop() {
     cancelAnimationFrame(this.raf);
-    this.stream?.getTracks().forEach((t) => t.stop());
-    this.ctx?.close();
+    this.mic?.close();
+    this.mic = null;
+    void this.ctx?.close().catch(() => undefined);
     this.ctx = null;
-    this.stream = null;
   }
 }
 
@@ -146,6 +161,7 @@ export const isEmbedded = () => { try { return window.self !== window.top; } cat
 /** Mensaje claro cuando el micrófono no está disponible. */
 export function micErrorText(e: unknown): string {
   const name = (e as { name?: string })?.name ?? '';
+  if (isMicClosed(e)) return ''; // se detuvo antes de que el navegador entregara el micrófono: no es un error
   if (isEmbedded()) return 'Dentro de claude.ai el navegador no permite que la página use el micrófono. Graba con tu teléfono o computador y sube el audio (abajo), o usa la app en su propia dirección.';
   if (name === 'NotAllowedError') return 'El permiso del micrófono está denegado. Actívalo en el candado de la barra de direcciones y recarga la página.';
   if (name === 'NotFoundError') return 'No se encontró ningún micrófono conectado.';

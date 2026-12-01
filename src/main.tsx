@@ -4,7 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './styles.css';
 import { loadSamples } from './audio/engine';
-import { installAudioUnlock } from './audio/unlock';
+import { installAudioUnlock, isMobile } from './audio/unlock';
+import { installMicGuards } from './audio/mic';
 import { autoConnectMidi } from './audio/midiIn';
 import { startTelemetry } from './telemetry/telemetry';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -13,6 +14,8 @@ startTelemetry();
 
 // en celulares el audio solo arranca dentro de un toque: se escucha cada toque de la página
 installAudioUnlock();
+// el micrófono se apaga al cerrar la página o si la app queda en segundo plano
+installMicGuards(isMobile);
 
 // si el alumno ya conectó su teclado MIDI antes, se reconecta solo
 autoConnectMidi();

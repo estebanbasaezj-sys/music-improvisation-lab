@@ -1419,3 +1419,11 @@ button.tune-card { font: inherit; text-align: left; cursor: pointer; }
   .lk-chord b, .tk-now > div:first-child b, .fn-big b, .cc-name { font-size: 1.7rem; }
   .family-grid { grid-template-columns: 1fr 1fr; }
 }
+
+/* ---- v7: aviso de micrófono encendido ---- */
+button.top-chip.mic { border: 0; background: color-mix(in srgb, #e5484d 14%, transparent); color: #e5484d; cursor: pointer; font: inherit; font-weight: 900; }
+button.top-chip.mic:hover { background: color-mix(in srgb, #e5484d 24%, transparent); }
+.top-chip.mic .mic-dot { width: 8px; height: 8px; border-radius: 50%; background: #e5484d; animation: micPulse 1.4s ease-in-out infinite; }
+@keyframes micPulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .top-chip.mic .mic-dot { animation: none; } }
+@media (max-width: 430px) { .top-chip.mic b { display: none; } }

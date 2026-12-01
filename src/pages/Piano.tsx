@@ -5,6 +5,7 @@ import { BackingPlayer, BackingStyle, STYLE_LABEL } from '../audio/backing';
 import { Tone, Voice, ensureAudio, getMix, triggerNotes } from '../audio/engine';
 import { MidiState, connectMidi, disconnectMidi, midiReady, onMidiNote, setMidiEcho, useMidi } from '../audio/midiIn';
 import { LiveChordListener, LiveState, canCaptureThisTab, progressionFrom } from '../audio/liveChords';
+import { isMicClosed, releaseText } from '../audio/mic';
 import { analyzeAudio, decodeAudio } from '../audio/studio';
 import { Keyboard } from '../instruments/Keyboard';
 import type { Mark } from '../instruments/Fretboard';
@@ -581,6 +582,7 @@ function ChordFinder() {
   const [fileT, setFileT] = useState(0);
   const [prog, setProg] = useState('');
   const listener = useRef<LiveChordListener | null>(null);
+  const liveRef = useRef<LiveState | null>(null);
   const vid = youtubeId(url);
   useEffect(() => () => listener.current?.stop(), []);
   useEffect(() => () => { if (file) URL.revokeObjectURL(file.url); }, [file]);
@@ -592,10 +594,17 @@ function ChordFinder() {
     try {
       const l = new LiveChordListener();
       listener.current = l;
-      await l.start(src === 'video' ? 'tab' : 'mic', vocab, (s) => setLive(s), () => setRunning(false));
+      await l.start(src === 'video' ? 'tab' : 'mic', vocab, (s) => { liveRef.current = s; setLive(s); }, (why) => {
+        // terminó por su cuenta (se dejó de compartir, o la app apagó el micrófono): se conserva lo reconocido
+        setRunning(false);
+        const lv = liveRef.current;
+        if (lv) setProg(progressionFrom(lv.timeline).map(sym).join(' '));
+        if (why) setErr(releaseText(why));
+      });
       setRunning(true);
       trackFeature('acordes-video', { fuente: src });
     } catch (e) {
+      if (isMicClosed(e)) return;
       const msg = (e as Error)?.message || String(e);
       setErr(/Permission|NotAllowed|denied/i.test(msg) ? 'No se dio permiso. Vuelve a intentarlo y acepta compartir el audio.' : msg);
     }

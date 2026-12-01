@@ -30,6 +30,7 @@ import { LevelPage } from './pages/Level';
 import { parseHash } from './router';
 import { PianoPage } from './pages/Piano';
 import { midiReady, useMidi } from './audio/midiIn';
+import { releaseAllMics, useMicOpen } from './audio/mic';
 
 interface NavItem { path: string; label: string; icon: IconName; hint: string }
 
@@ -60,8 +61,9 @@ function useRoute() {
   useEffect(() => {
     const on = () => {
       const next = parseHash();
-      // al salir de una pantalla se detiene todo lo que suena
+      // al salir de una pantalla se detiene todo lo que suena y se apaga el micrófono
       stopAllAudio();
+      releaseAllMics();
       setR(next);
       setRaw(window.location.hash);
       window.scrollTo(0, 0);
@@ -150,6 +152,7 @@ export function App() {
         </div>
         <a className={`top-chip streak ${currentStreak(s) ? 'on' : ''}`} href="#/hoy" title="Días de racha" aria-label={`${currentStreak(s)} días de racha`}><Icon name="flame" size={18} stroke={2.2} /><b>{currentStreak(s)}</b></a>
         <a className="top-chip xp" href="#/hoy" title="XP de hoy / meta diaria" aria-label={`${xpToday(s)} de ${s.game.dailyGoal} XP hoy`}><Icon name="bolt" size={18} stroke={2.2} /><b>{xpToday(s)}</b><small>/{s.game.dailyGoal}</small></a>
+        <MicChip />
         <MidiChip />
         <MixButton />
         <SoundBadge />
@@ -212,6 +215,17 @@ function InAppBanner() {
 }
 
 /** Aviso discreto cuando hay un teclado MIDI conectado (lleva a la sección de piano). */
+/** Mientras la app usa el micrófono se ve en la barra superior; un toque lo apaga. */
+function MicChip() {
+  const on = useMicOpen();
+  if (!on) return null;
+  return (
+    <button type="button" className="top-chip mic" onClick={() => releaseAllMics()} title="La app está usando el micrófono. Toca para apagarlo." aria-label="Micrófono encendido. Tocar para apagarlo.">
+      <span className="mic-dot" aria-hidden="true" />🎤<b>Apagar</b>
+    </button>
+  );
+}
+
 function MidiChip() {
   const m = useMidi();
   if (!midiReady(m)) return null;

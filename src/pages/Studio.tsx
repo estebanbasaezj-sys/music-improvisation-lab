@@ -516,7 +516,7 @@ export function StudioPage() {
                   </div>
                 </div>
                 <TrackLanes
-                  lanes={trackIds.map((id) => ({ id, label: TRACK_LABEL[id] ?? id, icon: LANE_STYLE[id]?.icon ?? '🎵', color: LANE_STYLE[id]?.color ?? '#3fb5a8', buf: tracks[id] }))}
+                  lanes={trackIds.map((id) => ({ id, label: TRACK_LABEL[id] ?? id, icon: LANE_STYLE[id]?.icon ?? '🎵', color: LANE_STYLE[id]?.color ?? '#9FC7CC', buf: tracks[id] }))}
                   t0={win[0]} view={[Math.max(win[0], view[0]), Math.min(win[1], Math.max(view[1], view[0] + 0.5))]} pos={pos} sel={sel} mix={mixState} focus={focus} playing={playing}
                   analysers={() => nodes.current.analysers} effective={(id) => effGain(id)}
                   onMix={(id, st) => setMixState((m) => ({ ...m, [id]: st }))} onFocus={(id) => { setFocusOverride(id); setNotes(null); }}

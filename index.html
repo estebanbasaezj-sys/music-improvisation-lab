@@ -3,25 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#14161f" />
+    <meta name="theme-color" content="#171715" />
     <meta name="description" content="Entrenador de improvisación para saxofón, guitarra y piano" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- la fuente no bloquea la carga: con mala señal (o si Google Fonts está bloqueado) la app abre igual -->
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
     <title>Music Improvisation Lab</title>
     <style>
-      html, body { background: #12141c; color: #e9ebf2; margin: 0; }
-      .boot { min-height: 70vh; display: grid; place-content: center; gap: .6rem; text-align: center; font: 600 1.05rem system-ui, -apple-system, sans-serif; color: #9aa2b8; padding: 1rem; }
+      html, body { background: #171715; color: #EAE6DC; margin: 0; }
+      .boot { min-height: 70vh; display: grid; place-content: center; gap: .6rem; text-align: center; font: 600 1.05rem system-ui, -apple-system, sans-serif; color: #BCB7AA; padding: 1rem; }
       .boot img { width: 64px; height: 64px; margin: 0 auto; }
-      #rescue { display: none; max-width: 520px; margin: 1rem auto; padding: 1rem 1.2rem; border: 1px solid #f2b544; border-radius: 14px; background: #1f2331; font: 1rem/1.45 system-ui, -apple-system, sans-serif; }
-      #rescue, #rescue h2, #rescue p { color: #e9ebf2; }
+      #rescue { display: none; max-width: 520px; margin: 1rem auto; padding: 1rem 1.2rem; border: 1px solid #E2B96A; border-radius: 14px; background: #232320; font: 1rem/1.45 system-ui, -apple-system, sans-serif; }
+      #rescue, #rescue h2, #rescue p { color: #EAE6DC; }
       #rescue h2 { margin: 0 0 .4rem; font-size: 1.15rem; }
-      #rescue button { font: 700 1rem system-ui, sans-serif; padding: .6rem 1.1rem; border-radius: 10px; border: 0; background: #f2b544; color: #12141c; margin-top: .6rem; }
-      #rescue code { display: block; margin-top: .6rem; font-size: .8rem; color: #9aa2b8; background: #12141c; padding: .5rem .6rem; border-radius: 8px; white-space: pre-wrap; word-break: break-word; }
+      #rescue button { font: 700 1rem system-ui, sans-serif; padding: .6rem 1.1rem; border-radius: 10px; border: 0; background: #E2B96A; color: #241C10; margin-top: .6rem; }
+      #rescue code { display: block; margin-top: .6rem; font-size: .8rem; color: #BCB7AA; background: #171715; padding: .5rem .6rem; border-radius: 8px; white-space: pre-wrap; word-break: break-word; }
     </style>
     <script>
       // Pantalla de rescate: si la app no logra arrancar (navegador antiguo, error o conexión muy lenta),

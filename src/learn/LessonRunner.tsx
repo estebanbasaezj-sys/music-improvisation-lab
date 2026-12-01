@@ -133,7 +133,7 @@ export function Celebration({ res, xp, stars, title, onContinue, failed, extra }
   const acc = res.answered ? res.correct / res.answered : 1;
   return (
     <div className={`celebrate ${failed ? 'failed' : ''}`}>
-      {!failed && <div className="confetti">{Array.from({ length: 24 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 6) * 0.12}s`, background: ['#f2b544', '#5ec2b7', '#6aa7ff', '#ff6b6b', '#b58cff'][i % 5] }} />)}</div>}
+      {!failed && <div className="confetti">{Array.from({ length: 24 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 6) * 0.12}s`, background: ['#E2B96A', '#AFD0C3', '#A9BEDD', '#E0B7A4', '#C7B4DF'][i % 5] }} />)}</div>}
       <Mascot inst={inst} size={130} mood={failed ? 'sad' : 'happy'} />
       <h1>{failed ? 'Te quedaste sin vidas' : title}</h1>
       {!failed && <div className="stars">{[1, 2, 3].map((s) => <span key={s} className={s <= stars ? 'on' : ''}>★</span>)}</div>}

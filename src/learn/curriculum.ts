@@ -30,12 +30,12 @@ export interface Unit {
 }
 
 export const LEVELS = [
-  { n: 0, name: 'Primeros pasos', desc: 'Desde cero: el pulso, tus primeras notas y escuchar con atención.', color: '#5bd08a' },
-  { n: 1, name: 'Fundamentos', desc: 'Leer notas, escalas mayores, tríadas, corcheas y el blues de 12 compases.', color: '#5ec2b7' },
-  { n: 2, name: 'Blues e improvisación', desc: 'Pentatónicas, escala blues, acordes de séptima y pregunta-respuesta.', color: '#6aa7ff' },
-  { n: 3, name: 'Lenguaje del jazz', desc: 'ii-V-I, notas guía, aproximaciones cromáticas, modos y swing.', color: '#b58cff' },
-  { n: 4, name: 'Standards y bebop', desc: 'ii-V-i menor, dominantes secundarios, bebop y temas completos.', color: '#f2b544' },
-  { n: 5, name: 'Maestría', desc: 'Rhythm changes, las 12 tonalidades, solos completos y transcripción.', color: '#ff6b6b' },
+  { n: 0, name: 'Primeros pasos', desc: 'Desde cero: el pulso, tus primeras notas y escuchar con atención.', color: '#AFD0C3' },
+  { n: 1, name: 'Fundamentos', desc: 'Leer notas, escalas mayores, tríadas, corcheas y el blues de 12 compases.', color: '#9FC7CC' },
+  { n: 2, name: 'Blues e improvisación', desc: 'Pentatónicas, escala blues, acordes de séptima y pregunta-respuesta.', color: '#A9BEDD' },
+  { n: 3, name: 'Lenguaje del jazz', desc: 'ii-V-I, notas guía, aproximaciones cromáticas, modos y swing.', color: '#C7B4DF' },
+  { n: 4, name: 'Standards y bebop', desc: 'ii-V-i menor, dominantes secundarios, bebop y temas completos.', color: '#E2B96A' },
+  { n: 5, name: 'Maestría', desc: 'Rhythm changes, las 12 tonalidades, solos completos y transcripción.', color: '#E0B7A4' },
 ] as const;
 
 const R0 = ['q q q q', 'h h', 'q q h', 'w', 'h q q', 'q qr q qr'];

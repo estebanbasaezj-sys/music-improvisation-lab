@@ -7,9 +7,9 @@ export type TrackState = { vol: number; mute: boolean; solo: boolean };
 export interface LaneInfo { id: string; label: string; icon: string; color: string; buf: AudioBuffer }
 
 export const LANE_STYLE: Record<string, { icon: string; color: string }> = {
-  vocals: { icon: '🎤', color: '#b58cff' }, drums: { icon: '🥁', color: '#ff8a4c' }, bass: { icon: '🎻', color: '#6aa7ff' },
-  other: { icon: '🎹', color: '#3fb5a8' }, lead: { icon: '✨', color: '#e8a200' }, center: { icon: '◉', color: '#3fb5a8' },
-  sides: { icon: '◐', color: '#6aa7ff' }, orig: { icon: '🎵', color: '#3fb5a8' },
+  vocals: { icon: '🎤', color: '#C7B4DF' }, drums: { icon: '🥁', color: '#E0B7A4' }, bass: { icon: '🎻', color: '#A9BEDD' },
+  other: { icon: '🎹', color: '#9FC7CC' }, lead: { icon: '✨', color: '#E2B96A' }, center: { icon: '◉', color: '#9FC7CC' },
+  sides: { icon: '◐', color: '#A9BEDD' }, orig: { icon: '🎵', color: '#9FC7CC' },
 };
 
 const RES = 150;
@@ -53,7 +53,7 @@ function Lane({ lane, t0, view, pos, sel, effective, focus, mixMax, onSeek, onSe
       g.fillRect(x, h / 2 - y, 1, Math.max(1, y * 2));
     }
     g.globalAlpha = 1;
-    g.fillStyle = '#ff4b4b';
+    g.fillStyle = '#E39580';
     g.fillRect(X(pos) - 1, 0, 3, h);
   }, [pk, view, pos, sel, effective, mixMax, lane.color, t0]);
   const tAt = (e: React.PointerEvent) => { const r = cv.current!.getBoundingClientRect(); return view[0] + ((e.clientX - r.left) / r.width) * (view[1] - view[0]); };

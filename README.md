@@ -44,6 +44,10 @@ src/
 
 El contenido nunca duplica lógica musical: una lección declara «escala X en tonalidad Y» o «frase Z», y el motor la genera para el instrumento activo (con la transposición correcta para el saxo).
 
+## Apariencia: «sala de ensayo»
+
+Un solo tema oscuro de carbón cálido para todos los equipos (`src/theme-estudio.css`, cargado después de `styles.css`). El dorado se reserva para la acción principal de cada panel y lo que está sonando; el verde apagado confirma y marca el foco del teclado; la terracota es el acento secundario. Los tonos apagados (azul, lavanda, turquesa) distinguen niveles del Camino, estilos del repertorio y pistas. Las teclas y trastes usan versiones algo más intensas para leerse sobre marfil y madera, y la partitura va sobre papel claro. Tipografías incluidas en la app (sin Google Fonts): Inter para el texto y Bricolage Grotesque para títulos y cifras grandes; tempo, compases y puntajes con cifras tabulares. Contraste verificado con axe-core (0 fallas) en 24 pantallas, sin desborde a 320, 390, 768 y 1440 px ni con zoom al 200 %, objetivos táctiles de 44 px y movimiento reducido respetado.
+
 ## Práctica primero: «Hoy», navegación y retomar
 
 - **Hoy** empieza con una tarjeta de práctica recomendada: objetivo, duración y un botón principal. En la primera visita propone *Responde a la banda con tres notas* (5 min, sin micrófono): eliges instrumento (y tipo de saxo) y el siguiente toque ya hace sonar el ejemplo. Si hay una práctica empezada, el botón es **Retomar práctica**. Misiones, XP, racha y logros quedan debajo; *Ver mi Camino* y *Ajustar mi nivel* son accesos secundarios.

@@ -73,18 +73,18 @@ export function Waveform({ mix, focus, t0, span, view, pos, sel, markers, bars, 
           g.fillRect(x, mid - y, 1, Math.max(1, y * 2));
         }
       };
-      col(pm, pf ? 'rgba(140,140,150,.45)' : css('--accent2', '#5ec2b7'));
-      if (pf) col(pf, css('--accent', '#f2b544'));
+      col(pm, pf ? 'rgba(188,183,170,.35)' : css('--accent2', '#AFD0C3'));
+      if (pf) col(pf, css('--accent', '#E2B96A'));
       if (detail) {
-        g.font = '20px system-ui'; g.fillStyle = '#8a8f9c';
+        g.font = '20px system-ui'; g.fillStyle = '#9A9586';
         const visible = bars.filter((b) => b.t >= v0 && b.t <= v1);
         visible.forEach((b, i) => { const x = X(b.t); g.fillRect(x, 0, 1, h); if (visible.length < 60 || i % 2 === 0) g.fillText(b.label, x + 4, 22); });
-        markers.forEach((m) => { const x = X(m.t); g.fillStyle = '#6aa7ff'; g.fillRect(x, 0, 2, h); g.fillText(`⚑ ${m.label}`, x + 4, h - 10); });
+        markers.forEach((m) => { const x = X(m.t); g.fillStyle = '#A9BEDD'; g.fillRect(x, 0, 2, h); g.fillText(`⚑ ${m.label}`, x + 4, h - 10); });
       } else {
-        g.strokeStyle = css('--blue', '#6aa7ff'); g.lineWidth = 3;
+        g.strokeStyle = css('--blue', '#A9BEDD'); g.lineWidth = 3;
         g.strokeRect(X(view[0]), 2, Math.max(4, X(view[1]) - X(view[0])), h - 4);
       }
-      g.fillStyle = '#ff4b4b';
+      g.fillStyle = '#E39580';
       g.fillRect(X(pos) - 1, 0, 3, h);
     };
     draw(main.current, view[0], view[1], 240, true);

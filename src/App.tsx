@@ -5,6 +5,8 @@ import { Icon, IconName, InstrumentArt } from './components/Art';
 import { currentStreak, xpToday } from './progress/store';
 import { Today } from './pages/Today';
 import { LessonPage, RoutePage } from './pages/Route';
+import { WilliePage } from './pages/Willie';
+import { GuitarVideosPage } from './pages/GuitarVideos';
 import { Lab } from './pages/Lab';
 import { GreatsPage } from './pages/Greats';
 import { RecordingsPage, ResourcesPage, SongPage, SongsPage, TheoryPage } from './pages/Other';
@@ -48,6 +50,8 @@ const MORE: NavItem[] = [
   { path: 'estudio', label: 'Sacar solos', icon: 'headphones', hint: 'Separa el instrumento y transcribe' },
   { path: 'canciones', label: 'Canciones', icon: 'note', hint: 'Análisis armónico de standards' },
   { path: 'grandes', label: 'Los grandes', icon: 'crown', hint: 'Frases al estilo de los maestros' },
+  { path: 'guitarra', label: 'Guitarra blues→jazz', icon: 'route', hint: 'Ruta en video: blues, pentatónicas, jazz blues y ii–V–I' },
+  { path: 'willie', label: 'Jazz Everyone', icon: 'play', hint: 'Curso de Willie Thomas: video, ideas y vocabulario' },
   { path: 'vocabulario', label: 'Vocabulario', icon: 'cards', hint: 'Tus frases en 12 tonalidades' },
   { path: 'teoria', label: 'Teoría', icon: 'theory', hint: 'Conceptos aplicados' },
   { path: 'grabaciones', label: 'Grabaciones', icon: 'mic', hint: 'Tus tomas guardadas' },
@@ -130,6 +134,8 @@ export function App() {
     case 'planes': page = <PlansPage />; break;
     case 'grandes': page = <GreatsPage />; break;
     case 'piano': page = <PianoPage />; break;
+    case 'guitarra': page = <GuitarVideosPage />; break;
+    case 'willie': page = <WilliePage id={arg || undefined} />; break;
     default: page = <Home />;
   }
   const active = navSection(seg);

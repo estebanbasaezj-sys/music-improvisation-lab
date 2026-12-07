@@ -444,3 +444,24 @@ main:focus { outline: none; }
 /* ---------- barra superior: todos los controles con 44 × 44 px como mínimo ---------- */
 .inst-switch button, .mix-btn { min-width: 44px; }
 .top-chip, .sax-type { min-height: 44px; min-width: 44px; justify-content: center; }
+
+/* ---------- Curso Jazz Everyone (Willie Thomas) ---------- */
+.willie .method li, .willie .ideas li { margin-bottom: .45rem; line-height: 1.5; }
+.lesson-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .75rem; margin: 1rem 0; }
+.lesson-card { display: flex; gap: .8rem; align-items: flex-start; text-decoration: none; color: inherit; min-height: 44px; }
+.lesson-card:hover, .lesson-card:focus-visible { border-color: var(--accent); }
+.lesson-card.done { opacity: .85; }
+.lesson-card .lc-n { flex: none; width: 2.4rem; height: 2.4rem; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-weight: 800; }
+.lesson-card .lc-body { display: flex; flex-direction: column; gap: .15rem; }
+.willie-top { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1rem; align-items: start; }
+@media (max-width: 860px) { .willie-top { grid-template-columns: 1fr; } }
+.local-video video { width: 100%; max-height: 60vh; background: #000; border-radius: var(--r-md); }
+.local-video audio { width: 100%; min-width: 260px; margin-top: .4rem; }
+.chapters { list-style: none; padding: 0; margin: .6rem 0 0; max-height: 280px; overflow-y: auto; }
+.chapters li button { text-align: left; padding: .35rem .2rem; min-height: 36px; width: 100%; }
+.chapters .tnum { font-variant-numeric: tabular-nums; display: inline-block; min-width: 3.2rem; font-weight: 700; }
+.video-pick { display: flex; flex-direction: column; gap: .4rem; align-items: flex-start; }
+.willie .track { display: inline-flex; flex-direction: column; gap: .3rem; }
+.willie .drill-player { margin-top: .8rem; }
+.extra-mod { padding: .5rem 0; border-top: 1px solid var(--line, rgba(127,127,127,.25)); }
+.extra-mod summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: .3rem; flex-wrap: wrap; }

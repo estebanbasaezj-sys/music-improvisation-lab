@@ -428,3 +428,19 @@ a.ds:hover { border-color: var(--line2); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- pantallas muy angostas (320 px): las tablas de estado no desbordan ---------- */
+@media (max-width: 380px) {
+  .status-table { font-size: .82rem; }
+  .status-table td, .status-table th { padding: .35rem .2rem; overflow-wrap: anywhere; }
+  .status-table .badge { white-space: normal; }
+}
+
+/* ---------- enlace para saltar al contenido (visible solo con el foco del teclado) ---------- */
+.skip-link { position: absolute; left: .75rem; top: -100px; z-index: 100; background: var(--accent); color: var(--on-accent); font-weight: 700; padding: .7rem 1rem; border-radius: var(--r-md); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+.skip-link:focus { top: .75rem; }
+main:focus { outline: none; }
+
+/* ---------- barra superior: todos los controles con 44 × 44 px como mínimo ---------- */
+.inst-switch button, .mix-btn { min-width: 44px; }
+.top-chip, .sax-type { min-height: 44px; min-width: 44px; justify-content: center; }

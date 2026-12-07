@@ -141,6 +141,8 @@ export function App() {
   );
   return (
     <div className={`app ${s.settings.profile ? `age-${s.settings.profile}` : ''}`}>
+      {/* la app usa rutas con «#», así que el enlace mueve el foco sin cambiar la ruta */}
+      <a className="skip-link" href="#contenido" onClick={(e) => { e.preventDefault(); const m = document.getElementById('contenido'); m?.focus(); m?.scrollIntoView(); }}>Saltar al contenido</a>
       <header className="top">
         <a className="brand" href="#/hoy"><img src="./icon.svg" alt="" /> <span>Music Improvisation Lab</span></a>
         <div className="inst-switch" role="radiogroup" aria-label="Instrumento">
@@ -192,7 +194,7 @@ export function App() {
         </div>
       )}
       <StreakOverlay />
-      <main key={s.instrument + raw} className={['nodo', 'saltar', 'repaso'].includes(seg) || seg === 'nivel' ? 'focus' : ''}>
+      <main id="contenido" tabIndex={-1} key={s.instrument + raw} className={['nodo', 'saltar', 'repaso'].includes(seg) || seg === 'nivel' ? 'focus' : ''}>
         <InAppBanner />
         <ErrorBoundary where={seg || 'hoy'}>{page}</ErrorBoundary>
       </main>

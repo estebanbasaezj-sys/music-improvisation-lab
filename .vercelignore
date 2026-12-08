@@ -1,0 +1,17 @@
+# Lo que «vercel deploy» no sube: las mismas reglas que .gitignore, para que publicar desde el
+# CLI suba exactamente lo mismo que la publicación automática desde GitHub.
+
+node_modules
+dist
+*.tsbuildinfo
+*.zip
+
+# Vercel y entornos (la plantilla sí se versiona)
+.vercel
+.env
+.env.*
+!.env.example
+
+# Sistema y Claude Code (configuración local)
+.DS_Store
+.claude/settings.local.json

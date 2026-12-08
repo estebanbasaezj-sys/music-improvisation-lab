@@ -4,7 +4,13 @@ Entrenador de improvisación para **saxofón, guitarra y piano**: una sola aplic
 
 ## Publicación
 
-Cada push a `main` ejecuta los tests, compila y publica la app en **GitHub Pages** (`.github/workflows/deploy.yml`). Configuración única: *Settings → Pages → Source: GitHub Actions*. La dirección será `https://<usuario>.github.io/music-improvisation-lab/`. Ahí funcionan el micrófono en vivo y la instalación como app.
+Se publica en **Vercel**: proyecto `music-improvisation-lab` → **https://music-improvisation-lab.vercel.app**. Ahí funcionan el micrófono en vivo y la instalación como app.
+
+- Cada push a `main` en GitHub (`estebanbasaezj-sys/music-improvisation-lab`) publica en producción; cada rama o pull request genera una vista previa.
+- Vercel ejecuta `npm ci`, `npm test` y `npm run build` (`vercel.json`): si una prueba falla, no se publica y producción sigue con la versión anterior.
+- Publicación manual de emergencia: `npx vercel@latest deploy --prod` (sube según `.vercelignore`, que replica `.gitignore`).
+- Volver a una versión anterior: Vercel → Deployments → «Instant Rollback», o `npx vercel@latest rollback`.
+- Ya no se usa GitHub Pages (antes `estebanbasaezj-sys.github.io/music-improvisation-lab`). El progreso se guarda en cada navegador y por dirección: para pasarlo a la nueva, usa Progreso → «Exportar progreso» en la antigua e «Importar…» en la nueva.
 
 ## Ejecutar
 
@@ -191,7 +197,7 @@ Cada lección responde a seis preguntas (qué, para qué, cómo suena, cómo se 
 | Reconocimiento de acordes por micrófono | 🟡 beta (cromagrama) |
 | Biblioteca de standards (progresiones + análisis + tareas por instrumento) | ✅ 9 temas con análisis ampliado |
 | Repertorio tipo Real Book con enlaces oficiales verificados | ✅ 32 temas (24 con video oficial que se reproduce dentro de la app); melodía real solo en temas de dominio público |
-| Sacar solos: separación con IA, editor con loop, partitura y explicación del solo | 🟡 beta: la calidad depende de la grabación; la separación con IA requiere la versión de GitHub Pages (en claude.ai el navegador bloquea el modelo) |
+| Sacar solos: separación con IA, editor con loop, partitura y explicación del solo | 🟡 beta: la calidad depende de la grabación; la separación con IA requiere la versión publicada en Vercel (en claude.ai el navegador bloquea el modelo) |
 | Rachas, meta diaria y pantallas de celebración estilo Duolingo | ✅ |
 | Recursos externos | ✅ enlaces a páginas principales, marcados como «no verificados» hasta que el usuario los confirme |
 

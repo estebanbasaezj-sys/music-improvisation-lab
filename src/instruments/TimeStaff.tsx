@@ -93,18 +93,21 @@ export function TimeStaff({ notes: notesIn, chords, totalBeats, active, highligh
           st.set(key, n.pitch.acc);
         });
         // corcheas y semicorcheas unidas por tiempo (barra principal y, entre semicorcheas, barra secundaria)
-        type Grp = { idx: number[]; up: boolean; stemEnd: number };
+        type Grp = { idx: number[]; up: boolean; stemEnd: number; tuplet?: number };
         const groups: Grp[] = [];
         const beamed = new Map<number, Grp>();
         const byBeat = new Map<number, typeof inLine>();
         inLine.forEach((x) => { const b = Math.floor(x.n.start + 1e-9); byBeat.set(b, [...(byBeat.get(b) ?? []), x]); });
         for (const [, xs] of byBeat) {
           if (xs.length < 2) continue;
-          const ok = xs.every((x, k) => x.n.dur <= 0.5 + 1e-6 && Math.abs(x.n.start * 4 - Math.round(x.n.start * 4)) < 1e-6 && (k === 0 || Math.abs(xs[k - 1].n.start + xs[k - 1].n.dur - x.n.start) < 1e-6) && x.n.start + x.n.dur <= Math.floor(xs[0].n.start + 1e-9) + 1 + 1e-6);
+          // grilla binaria (corcheas/semicorcheas) o de tresillo (1/3, 1/6 de tiempo)
+          const onGrid = (t: number) => Math.abs(t * 4 - Math.round(t * 4)) < 1e-6 || Math.abs(t * 12 - Math.round(t * 12)) < 2e-3;
+          const ok = xs.every((x, k) => x.n.dur <= 0.5 + 1e-6 && onGrid(x.n.start) && (k === 0 || Math.abs(xs[k - 1].n.start + xs[k - 1].n.dur - x.n.start) < 2e-3) && x.n.start + x.n.dur <= Math.floor(xs[0].n.start + 1e-9) + 1 + 2e-3);
           if (!ok) continue;
           const up = xs.reduce((a, x) => a + x.s, 0) / xs.length < 4;
           const ys = xs.map((x) => bottomY - x.s * (LINE / 2));
-          const g: Grp = { idx: xs.map((x) => x.i), up, stemEnd: up ? Math.min(...ys) - 26 : Math.max(...ys) + 26 };
+          const trip = xs.some((x) => Math.abs(x.n.dur * 3 - Math.round(x.n.dur * 3)) < 2e-3 && Math.abs(x.n.dur * 4 - Math.round(x.n.dur * 4)) > 1e-3);
+          const g: Grp = { idx: xs.map((x) => x.i), up, stemEnd: up ? Math.min(...ys) - 26 : Math.max(...ys) + 26, tuplet: trip ? (xs.length >= 6 ? 6 : 3) : undefined };
           groups.push(g);
           g.idx.forEach((i) => beamed.set(i, g));
         }
@@ -178,7 +181,8 @@ export function TimeStaff({ notes: notesIn, chords, totalBeats, active, highligh
                   sec.push(<line key={`s${j}`} x1={xs[j]} x2={xs[j] + dir * 8} y1={g.stemEnd + off} y2={g.stemEnd + off} stroke="#111" strokeWidth={3.4} />);
                 }
               });
-              return <g key={`b${k}`}><line x1={xs[0]} x2={xs[xs.length - 1]} y1={g.stemEnd} y2={g.stemEnd} stroke="#111" strokeWidth={4} />{sec}</g>;
+              return <g key={`b${k}`}><line x1={xs[0]} x2={xs[xs.length - 1]} y1={g.stemEnd} y2={g.stemEnd} stroke="#111" strokeWidth={4} />{sec}
+                {g.tuplet && <text x={(xs[0] + xs[xs.length - 1]) / 2} y={g.up ? g.stemEnd - 6 : g.stemEnd + 14} className="ts-tuplet" textAnchor="middle">{g.tuplet}</text>}</g>;
             })}
           </svg>
         );

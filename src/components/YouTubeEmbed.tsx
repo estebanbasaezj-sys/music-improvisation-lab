@@ -12,14 +12,14 @@ const ERR: Record<number, string> = {
   101: 'el propietario no permite verlo dentro de otras páginas', 150: 'el propietario no permite verlo dentro de otras páginas',
 };
 
-export interface VideoRef { id: string; title: string; channel: string; embed?: boolean; note?: string }
+export interface VideoRef { id: string; title: string; channel: string; embed?: boolean; note?: string; /** segundo en que empieza */ start?: number }
 
-export function YouTubeEmbed({ videos: all, query, checked }: { videos: VideoRef[]; query: string; checked: string }) {
+export function YouTubeEmbed({ videos: all, query, checked, autoStart }: { videos: VideoRef[]; query: string; checked: string; /** abrir el reproductor sin pasar por la portada */ autoStart?: boolean }) {
   // solo se insertan los videos que permiten reproducirse dentro de otras páginas; el resto se abre en YouTube
   const videos = all.filter((x) => x.embed !== false);
   const external = all.filter((x) => x.embed === false);
   if (!videos.length) return <ExternalOnly videos={external} query={query} checked={checked} />;
-  return <Embedded videos={videos} external={external} query={query} checked={checked} />;
+  return <Embedded videos={videos} external={external} query={query} checked={checked} autoStart={autoStart} />;
 }
 
 function ExternalOnly({ videos, query, checked }: { videos: VideoRef[]; query: string; checked: string }) {
@@ -42,17 +42,17 @@ function ExternalOnly({ videos, query, checked }: { videos: VideoRef[]; query: s
   );
 }
 
-function Embedded({ videos, external, query, checked }: { videos: VideoRef[]; external: VideoRef[]; query: string; checked: string }) {
+function Embedded({ videos, external, query, checked, autoStart }: { videos: VideoRef[]; external: VideoRef[]; query: string; checked: string; autoStart?: boolean }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [idx, setIdx] = useState(0);
-  const [state, setState] = useState<'idle' | 'loading' | 'ok' | 'quiet' | 'failed'>('idle');
+  const [state, setState] = useState<'idle' | 'loading' | 'ok' | 'quiet' | 'failed'>(autoStart ? 'loading' : 'idle');
   const [errors, setErrors] = useState<string[]>([]);
   const [rate, setRate] = useState(1);
   const [rates, setRates] = useState<number[]>([]);
   const actId = useRef(`yt-${Math.random().toString(36).slice(2)}`);
   const v = videos[idx];
   const origin = window.location.origin.startsWith('http') ? window.location.origin : '';
-  const src = `https://www.youtube.com/embed/${v.id}?enablejsapi=1&autoplay=1&rel=0&playsinline=1&modestbranding=1${origin ? `&origin=${encodeURIComponent(origin)}` : ''}`;
+  const src = `https://www.youtube.com/embed/${v.id}?enablejsapi=1&autoplay=1&rel=0&playsinline=1&modestbranding=1${v.start ? `&start=${Math.floor(v.start)}` : ''}${origin ? `&origin=${encodeURIComponent(origin)}` : ''}`;
 
   const post = (msg: object) => { try { frame.current?.contentWindow?.postMessage(JSON.stringify(msg), '*'); } catch { /* sin acceso */ } };
   const command = (func: string, args: unknown[] = []) => post({ event: 'command', func, args, id: 1, channel: 'widget' });

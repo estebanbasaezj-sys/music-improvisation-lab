@@ -31,7 +31,8 @@ export interface CourseLesson {
   n: string;
   title: string;
   subtitle: string;
-  video: string;
+  /** video local (sin video: lección basada en una lámina o apunte) */
+  video?: string;
   minutes: number;
   ideas: string[];
   chapters: Chapter[];

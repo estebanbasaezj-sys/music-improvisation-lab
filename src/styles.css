@@ -1427,3 +1427,4 @@ button.top-chip.mic:hover { background: color-mix(in srgb, var(--red) 24%, trans
 @keyframes micPulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .top-chip.mic .mic-dot { animation: none; } }
 @media (max-width: 430px) { .top-chip.mic b { display: none; } }
+.ts-tuplet { font-size: 10px; font-weight: 700; font-style: italic; fill: #111; }

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { COURSE, TRACKS } from './willie';
+import { COURSE as WILLIE, TRACKS } from './willie';
+import { OTHER_COURSES } from './otherCourses';
+const COURSE = [...WILLIE, ...OTHER_COURSES.lessons];
 import { SEQ, buildDrill, transposeChart } from '../learn/courseDrill';
 
 const RANGES = { tenor: { lo: 47, hi: 70 }, alto: { lo: 52, hi: 75 }, guitar: { lo: 50, hi: 76 } };
@@ -15,7 +17,7 @@ describe('curso Jazz Everyone', () => {
     for (const l of COURSE) {
       const ts = l.chapters.map((c) => c.t);
       expect(ts).toEqual([...ts].sort((a, b) => a - b));
-      expect(ts[ts.length - 1]).toBeLessThan(l.minutes * 60 + 60);
+      if (ts.length) expect(ts[ts.length - 1]).toBeLessThan(l.minutes * 60 + 60);
     }
   });
 

@@ -28,6 +28,8 @@ export const SEQ = {
   cycle: [0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7],
   /** ii–V–I bajando por tonos y, a mitad de camino, medio tono arriba (lección 2, chart 4) */
   down2: [0, 10, 8, 6, 4, 2, 1, 11, 9, 7, 5, 3],
+  /** por semitonos hacia arriba, como en los libros «en 12 tonalidades» */
+  up1: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
 };
 
 const FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -70,7 +72,7 @@ export function buildDrill(d: DrillSpec, transpose = 0, range = { lo: 55, hi: 82
   // octava de la tónica para un grupo de notas: dentro del registro y cerca de la nota anterior
   const fit = (pc: number, group: PN[]) => {
     let best = 0; let bestScore = Infinity;
-    for (let o = 2; o <= 6; o++) {
+    for (let o = -1; o <= 8; o++) {
       const root = pc + 12 * (o + 1);
       const ms = group.map(([g, oc]) => root + semis(g) + 12 * oc);
       if (!ms.length) return root;

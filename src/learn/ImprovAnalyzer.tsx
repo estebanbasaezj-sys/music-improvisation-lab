@@ -39,7 +39,7 @@ export function ImprovAnalyzer({ events, keyRoot, blues, style, bpm, choruses = 
   const player = useRef<BackingPlayer | null>(null);
   const listener = useRef<PitchListener | null>(null);
   const t0 = useRef<number | null>(null);
-  const seg = useRef(new NoteSegmenter(90));
+  const seg = useRef(new NoteSegmenter());
   const total = events.reduce((a, e) => a + e.beats, 0);
   useEffect(() => () => { player.current?.stop(); listener.current?.stop(); }, []);
   const stop = () => {
@@ -57,7 +57,7 @@ export function ImprovAnalyzer({ events, keyRoot, blues, style, bpm, choruses = 
       const l = new PitchListener();
       listener.current = l;
       // si la app apaga el micrófono (cambio de pantalla o segundo plano) se analiza lo tocado hasta ahí
-      await l.start((r, t) => seg.current.push(r ? freqToMidi(r.freq) : null, t), () => { if (player.current) stop(); });
+      await l.start((r, t, info) => seg.current.push(r ? freqToMidi(r.freq) : null, t, info.level), () => { if (player.current) stop(); });
     } catch (e) { setErr(micErrorText(e)); return; }
     const p = new BackingPlayer({
       style, bpm, countIn: true, metronome: false,

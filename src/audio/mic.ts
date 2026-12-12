@@ -52,7 +52,8 @@ export function openMic(audio: MediaTrackConstraints, onRelease?: (why: MicRelea
     e.name = 'NotSupportedError';
     return { ready: Promise.reject(e), close };
   }
-  const ready = navigator.mediaDevices.getUserMedia({ audio }).then(
+  const dev = preferredMic();
+  const ready = navigator.mediaDevices.getUserMedia({ audio: dev ? { ...audio, deviceId: { ideal: dev } } : audio }).then(
     (s) => {
       if (closed || born !== epoch) {
         // llegó tarde: ya nadie lo necesita
@@ -103,3 +104,21 @@ export function installMicGuards(isMobile: () => boolean, desktopGraceMs = 60_00
 
 export const releaseText = (why: MicReleaseReason) =>
   why === 'segundo-plano' ? 'El micrófono se apagó porque la app quedó en segundo plano. Vuelve a empezar cuando quieras.' : '';
+
+// ---------------------------------------------------------------- micrófono preferido
+// Si hay varios (el del computador, uno USB, una interfaz de audio, el iPhone), se puede elegir cuál usar.
+// Se pide como «ideal»: si ese micrófono no está conectado, el navegador usa el de siempre.
+const MIC_KEY = 'mil:mic-device';
+export function preferredMic(): string {
+  try { return localStorage.getItem(MIC_KEY) ?? ''; } catch { return ''; }
+}
+export function setPreferredMic(id: string) {
+  try { if (id) localStorage.setItem(MIC_KEY, id); else localStorage.removeItem(MIC_KEY); } catch { /* sin almacenamiento */ }
+}
+/** Micrófonos disponibles. Los nombres solo aparecen después de haber dado permiso al micrófono una vez. */
+export async function listMics(): Promise<{ id: string; name: string }[]> {
+  if (!navigator.mediaDevices?.enumerateDevices) return [];
+  const ds = await navigator.mediaDevices.enumerateDevices();
+  return ds.filter((d) => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications')
+    .map((d, i) => ({ id: d.deviceId, name: d.label || `Micrófono ${i + 1}` }));
+}

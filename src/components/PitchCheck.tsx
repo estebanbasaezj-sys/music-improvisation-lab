@@ -7,6 +7,8 @@ import { UploadCheck } from '../learn/UploadCheck';
 import { pitchFromMidi } from '../theory/notes';
 import { addEvidence } from '../progress/store';
 import { StatusBadge, useNames, useTransposer } from './common';
+import { MicMeter, useMicMeter } from './MicMeter';
+import { TranspositionHint, TranspositionLine, otherSaxFits } from './Transposition';
 
 export function PitchCheck({ target, skill }: { target?: number[]; skill?: 's_fraseo' | 'oido' }) {
   const t = useTransposer();
@@ -19,6 +21,7 @@ export function PitchCheck({ target, skill }: { target?: number[]; skill?: 's_fr
   const [uploadMsg, setUploadMsg] = useState('');
   const listener = useRef<PitchListener | null>(null);
   const seg = useRef(new NoteSegmenter());
+  const { meter, feed, reset } = useMicMeter();
   useEffect(() => () => listener.current?.stop(), []);
 
   const start = async () => {
@@ -26,13 +29,15 @@ export function PitchCheck({ target, skill }: { target?: number[]; skill?: 's_fr
     setResult(null);
     seg.current.reset();
     setPlayed([]);
+    reset();
     try {
       const l = new PitchListener();
       listener.current = l;
       let last = 0;
-      await l.start((r, tm) => {
+      await l.start((r, tm, info) => {
+        feed(info);
         const m = r ? freqToMidi(r.freq) : null;
-        seg.current.push(m, tm);
+        seg.current.push(m, tm, info.level);
         if (tm - last > 60) {
           last = tm;
           setLive(m === null ? null : { midi: Math.round(m), cents: Math.round((m - Math.round(m)) * 100) });
@@ -62,6 +67,8 @@ export function PitchCheck({ target, skill }: { target?: number[]; skill?: 's_fr
         <button className={`btn ${on ? 'stop' : ''}`} onClick={on ? stop : start}>{on ? '■ Terminar y comparar' : '🎤 Comprobar notas con el micrófono'}</button>
         <StatusBadge status="beta" />
       </div>
+      <TranspositionLine />
+      {t.isSax && target && target.length > 0 && <TranspositionHint other={otherSaxFits(target, played, t.sax)} />}
       {err && <p className="warn">{err}</p>}
       {(err || isEmbedded()) && target && target.length > 0 && <UploadCheck mode={{ kind: 'seq', targets: target }} display={show} onResult={(ok, d) => { setUploadMsg(`${ok ? '✔' : '✘'} ${d}`); if (ok !== undefined) addEvidence(t.instrument, skill ?? 'oido', { source: 'deteccion', value: ok ? 85 : 40, note: 'Imitación de frase (grabación subida)' }); }} />}
       {uploadMsg && <p className="small">{uploadMsg}</p>}
@@ -70,6 +77,7 @@ export function PitchCheck({ target, skill }: { target?: number[]; skill?: 's_fr
           <span className="tuner-note">{live ? show(live.midi) : '—'}</span>
           {live && <span className={`tuner-cents ${Math.abs(live.cents) < 15 ? 'ok' : ''}`}>{live.cents > 0 ? '+' : ''}{live.cents} cents</span>}
           <span className="muted small">Toca nota a nota, con auriculares si suena el acompañamiento.</span>
+          <MicMeter meter={meter} />
         </div>
       )}
       {played.length > 0 && <p className="small">Notas detectadas ({t.isSax ? 'escritas' : 'concierto'}): {played.map(show).join(' · ')}</p>}

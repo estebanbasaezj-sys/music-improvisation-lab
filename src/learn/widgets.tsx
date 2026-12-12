@@ -7,6 +7,10 @@ import { Tone, ensureAudio, triggerDrum, click, cancelScheduled, waitSamples } f
 import { ClapListener } from '../recording/onsets';
 import { openMic, releaseText } from '../audio/mic';
 import { NoteSegmenter, PitchListener, compareSequences, freqToMidi, isEmbedded, micErrorText, newAudioContext } from '../recording/pitch';
+import { MicMeter, useMicMeter } from '../components/MicMeter';
+import { TranspositionHint, TranspositionLine, otherSaxFits, transpositionShift } from '../components/Transposition';
+import { useAppState } from '../progress/store';
+import { SaxType } from '../theory/instruments';
 import { UploadCheck } from './UploadCheck';
 import { chordScores, chromaFromMagnitudes, PC_NAMES } from '../audio/analysis';
 import { noteNameEs, pitchFromMidi, noteName } from '../theory/notes';
@@ -228,21 +232,34 @@ export function MicNote({ target, display, onResult, onSkip }: { target: number;
   const [hold, setHold] = useState(0);
   const l = useRef<PitchListener | null>(null);
   const since = useRef<number | null>(null);
+  const lastOk = useRef(0);
   const done = useRef(false);
+  const { meter, feed, reset } = useMicMeter();
+  const app = useAppState();
+  const sax = useRef<SaxType>(app.settings.saxType);
+  sax.current = app.settings.saxType;
+  const isSax = app.instrument === 'sax';
+  // ¿la nota sostenida es la que corresponde a otro saxo? (transposición equivocada)
+  const [other, setOther] = useState<SaxType | null>(null);
+  const wrongSince = useRef<{ t: number; sax: SaxType } | null>(null);
   useEffect(() => () => l.current?.stop(), []);
+  useEffect(() => { setOther(null); wrongSince.current = null; }, [app.settings.saxType]);
   const start = async () => {
-    setErr(''); done.current = false;
+    setErr(''); done.current = false; since.current = null; reset(); setOther(null);
     try {
       const pl = new PitchListener();
       l.current = pl;
-      const run = pl.start((r, t) => {
+      const run = pl.start((r, t, info) => {
+        feed(info);
         if (done.current) return;
-        if (!r) { since.current = null; setLive(null); setHold(0); return; }
+        // un corte breve (aire, ataque) no reinicia la cuenta; solo un silencio o una nota distinta
+        if (!r) { if (since.current !== null && t - lastOk.current > 150) { since.current = null; setHold(0); setLive(null); } return; }
         const m = freqToMidi(r.freq);
         const rm = Math.round(m);
         setLive({ m: rm, cents: Math.round((m - rm) * 100) });
         const okPc = ((rm - target) % 12 + 12) % 12 === 0 && Math.abs(m - rm) < 0.45;
         if (okPc) {
+          lastOk.current = t;
           since.current ??= t;
           const h = t - since.current;
           setHold(Math.min(1, h / 350));
@@ -252,7 +269,15 @@ export function MicNote({ target, display, onResult, onSkip }: { target: number;
             const cents = Math.round((m - rm) * 100);
             onResult(true, `Detectado ${display(rm)} (${cents > 0 ? '+' : ''}${cents} cents)${rm !== target ? ' — en otra octava, también vale' : ''}.`);
           }
-        } else { since.current = null; setHold(0); }
+        } else {
+          if (t - lastOk.current > 150) { since.current = null; setHold(0); }
+          if (isSax) {
+            const alt = (['tenor', 'alto'] as SaxType[]).find((x) => x !== sax.current && (((rm - target - transpositionShift(sax.current, x)) % 12) + 12) % 12 === 0);
+            if (!alt) wrongSince.current = null;
+            else if (wrongSince.current?.sax !== alt) wrongSince.current = { t, sax: alt };
+            else if (t - wrongSince.current.t > 600) setOther(alt);
+          }
+        }
       }, (why) => { setOn(false); setLive(null); setErr(releaseText(why)); });
       await run;
       setOn(true);
@@ -266,8 +291,11 @@ export function MicNote({ target, display, onResult, onSkip }: { target: number;
           {live && <div className="mic-cents">{live.cents > 0 ? '+' : ''}{live.cents} cents</div>}
           <div className="mic-hold"><span style={{ width: `${hold * 100}%` }} /></div>
           <div className="muted small">Sostén la nota un momento.</div>
+          <MicMeter meter={meter} />
         </div>
       )}
+      <TranspositionHint other={other} />
+      <TranspositionLine />
       {err && <p className="warn small">{err}</p>}
       {(err || isEmbedded()) && <UploadCheck mode={{ kind: 'note', target }} display={display} onResult={onResult} />}
       <button className="link small" onClick={() => { l.current?.stop(); onSkip(); }}>Ahora no puedo tocar</button>
@@ -280,18 +308,28 @@ export function MicSeq({ targets, display, onResult, onSkip }: { targets: number
   const [on, setOn] = useState(false);
   const [err, setErr] = useState('');
   const [played, setPlayed] = useState<number[]>([]);
+  const [live, setLive] = useState<number | null>(null);
   const l = useRef<PitchListener | null>(null);
-  const seg = useRef(new NoteSegmenter(110));
+  const seg = useRef(new NoteSegmenter());
+  const { meter, feed, reset } = useMicMeter();
+  const app = useAppState();
+  const other = app.instrument === 'sax' ? otherSaxFits(targets, played, app.settings.saxType) : null;
   useEffect(() => () => l.current?.stop(), []);
+  // al cambiar de transposición se vuelve a contar desde cero (lo anterior se leyó para otro saxo)
+  useEffect(() => { seg.current.reset(); setPlayed([]); }, [app.settings.saxType]);
   const res = compareSequences(targets, played);
   const start = async () => {
-    setErr(''); seg.current.reset(); setPlayed([]);
+    setErr(''); seg.current.reset(); setPlayed([]); setLive(null); reset();
     try {
       const pl = new PitchListener();
       l.current = pl;
       let n = 0;
-      const run = pl.start((r, t) => {
-        seg.current.push(r ? freqToMidi(r.freq) : null, t);
+      let lastShown = 0;
+      const run = pl.start((r, t, info) => {
+        feed(info);
+        const m = r ? freqToMidi(r.freq) : null;
+        seg.current.push(m, t, info.level);
+        if (t - lastShown > 80) { lastShown = t; setLive(m === null ? null : Math.round(m)); }
         if (seg.current.notes.length !== n) {
           n = seg.current.notes.length;
           const ps = seg.current.notes.map((x) => x.midi);
@@ -312,7 +350,11 @@ export function MicSeq({ targets, display, onResult, onSkip }: { targets: number
     <div className="mic-box">
       <div className="seq-targets">{targets.map((m, i) => <span key={i} className={res.matched[i] ? 'ok' : ''}>{display(m)}</span>)}</div>
       {!on ? <button className="btn primary big" onClick={start}>🎤 Empezar a tocar</button> : <button className="btn stop big" onClick={stop}>■ Terminé</button>}
+      {on && <div className="muted small">Ahora suena: <b>{live === null ? '—' : display(live)}</b></div>}
+      {on && <MicMeter meter={meter} />}
       {played.length > 0 && <div className="muted small">Oído: {played.map(display).join(' · ')}</div>}
+      <TranspositionHint other={other} />
+      <TranspositionLine />
       {err && <p className="warn small">{err}</p>}
       {(err || isEmbedded()) && <UploadCheck mode={{ kind: 'seq', targets }} display={display} onResult={onResult} />}
       <button className="link small" onClick={() => { l.current?.stop(); onSkip(); }}>Ahora no puedo tocar</button>

@@ -1428,3 +1428,14 @@ button.top-chip.mic:hover { background: color-mix(in srgb, var(--red) 24%, trans
 @media (prefers-reduced-motion: reduce) { .top-chip.mic .mic-dot { animation: none; } }
 @media (max-width: 430px) { .top-chip.mic b { display: none; } }
 .ts-tuplet { font-size: 10px; font-weight: 700; font-style: italic; fill: #111; }
+.mic-meter { width: min(260px, 100%); margin: .2rem auto; }
+.mic-meter-bar { position: relative; height: 8px; background: var(--line); border-radius: 6px; overflow: hidden; }
+.mic-meter-fill { display: block; height: 100%; background: var(--muted); transition: width 80ms linear; }
+.mic-meter-fill.on { background: var(--green); }
+.mic-meter-fill.clip { background: var(--red); }
+.mic-meter-gate { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text, #fff); opacity: .55; }
+@media (prefers-reduced-motion: reduce) { .mic-meter-fill { transition: none; } }
+.mic-device { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.transp-line { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; justify-content: center; margin: 0; }
+.transp-hint { display: flex; flex-direction: column; align-items: center; gap: .4rem; text-align: center; }
+.transp-hint p { margin: 0; }

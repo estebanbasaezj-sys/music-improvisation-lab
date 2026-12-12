@@ -3,6 +3,7 @@ import { getSoundStatus, listMidiOutputs, sampleLicenses, setMidiOutput, subscri
 import { useAppState } from '../progress/store';
 import { Card } from './common';
 import { MixPanel } from './Mixer';
+import { listMics, preferredMic, setPreferredMic } from '../audio/mic';
 
 export function useSound() {
   return useSyncExternalStore(subscribeSound, getSoundStatus, getSoundStatus);
@@ -30,6 +31,7 @@ export function SoundSettings() {
     <Card title="Sonido">
       <p className="small">Estado: {st.state === 'ready' ? '✔ instrumentos sampleados cargados' : st.state === 'error' ? `no se pudieron cargar las muestras (${st.error}); se usa síntesis` : `cargando muestras ${st.loaded}/${st.total || 8}…`}</p>
       <button className="btn" onClick={async () => { await ensureAudio(); triggerNotes(s.instrument === 'sax' ? 'sax' : s.instrument, [60, 64, 67, 71], 1.5, undefined, 0.8); }}>🔊 Probar sonido</button>
+      <MicPicker />
       <h4>Mezclador (qué instrumentos suenan)</h4>
       <MixPanel />
       <details>
@@ -56,5 +58,34 @@ export function SoundSettings() {
         </ul>
       </details>
     </Card>
+  );
+}
+
+/** Elegir el micrófono de entrada (útil con un micrófono externo o una interfaz de audio). */
+function MicPicker() {
+  const [mics, setMics] = useState<{ id: string; name: string }[] | null>(null);
+  const [sel, setSel] = useState(preferredMic());
+  const [err, setErr] = useState('');
+  const scan = async () => {
+    setErr('');
+    try { setMics(await listMics()); } catch { setErr('No se pudo leer la lista de micrófonos.'); }
+  };
+  return (
+    <>
+      <h4>Micrófono</h4>
+      <p className="small">Para medir notas, la app usa el micrófono sin los filtros pensados para la voz (que deforman el sonido del instrumento), filtra el retumbe y el soplido, y ajusta sola el umbral de silencio al ruido de la sala. Con un micrófono externo (de pinza o USB) cerca de la campana del saxo, la detección mejora aún más.</p>
+      <div className="mic-device">
+        <button className="btn sm" onClick={scan}>Elegir micrófono</button>
+        {mics && (
+          <select value={sel} onChange={(e) => { setSel(e.target.value); setPreferredMic(e.target.value); }} aria-label="Micrófono de entrada">
+            <option value="">El predeterminado del sistema</option>
+            {mics.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+          </select>
+        )}
+      </div>
+      {mics && mics.length > 0 && mics.every((m) => m.name.startsWith('Micrófono ')) && <p className="muted small">Los nombres aparecen después de usar el micrófono una vez en un ejercicio.</p>}
+      {mics && mics.length === 0 && <p className="muted small">No se encontraron micrófonos.</p>}
+      {err && <p className="warn small">{err}</p>}
+    </>
   );
 }

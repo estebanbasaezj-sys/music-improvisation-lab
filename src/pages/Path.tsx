@@ -15,6 +15,7 @@ import { lessonById } from '../content/lessons';
 import { Card } from '../components/common';
 import { InstrumentArt, Mascot, NodeGlyph } from '../components/Art';
 import { lessonLength } from '../product/profile';
+import { PracticeBiasBar } from '../components/PracticeBias';
 
 const KIND_NAME: Record<string, string> = { learn: 'Aprende', practice: 'Practica', play: 'Toca', challenge: 'Desafío' };
 
@@ -63,6 +64,7 @@ export function PathPage() {
       ) : (
         <p className="lead">Nivel de partida según tu prueba: <b>{ps.level} · {LEVELS[ps.level].name}</b>. <a href="#/nivel">Repetir prueba</a></p>
       )}
+      <PracticeBiasBar compact />
       <div className="path-tools">
         <div className="level-map" role="navigation" aria-label="Niveles">
           {LEVELS.map((lv) => {
@@ -182,7 +184,7 @@ export function NodePage({ id }: { id: string }) {
   const diff: 1 | 2 | 3 = node?.kind === 'learn' ? 1 : node?.kind === 'practice' ? 2 : 3;
   const ctx = useGenCtx(seed, diff);
   const [result, setResult] = useState<{ res: SessionResult; xp: number; stars: number } | null>(null);
-  const items = useMemo(() => (node && node.kind !== 'play' ? buildItems(node.unit.items, lessonLength(s, node.kind), ctx, !s.game.micOk) : []), [node, ctx]); // eslint-disable-line react-hooks/exhaustive-deps
+  const items = useMemo(() => (node && node.kind !== 'play' ? buildItems(node.unit.items, lessonLength(s, node.kind), ctx, !s.game.micOk, s.settings.practiceBias ?? 50) : []), [node, ctx]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!node) return <div className="page"><p>Esta lección no existe para {INSTRUMENT_LABEL[inst]}.</p><a href="#/camino">Volver al camino</a></div>;
   const exit = () => { window.location.hash = '#/camino'; };
   if (result) {
@@ -249,7 +251,7 @@ export function SkipTestPage({ unitId }: { unitId: string }) {
   const [seed] = useState(() => Math.floor(Math.random() * 1e6));
   const ctx = useGenCtx(seed, 3);
   const [res, setRes] = useState<SessionResult | null>(null);
-  const items = useMemo(() => (unit ? buildItems(unit.items, 10, ctx, !s.game.micOk) : []), [unit, ctx]); // eslint-disable-line react-hooks/exhaustive-deps
+  const items = useMemo(() => (unit ? buildItems(unit.items, 10, ctx, !s.game.micOk, s.settings.practiceBias ?? 50) : []), [unit, ctx]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!unit) return <div className="page">Unidad no encontrada.</div>;
   if (res) {
     const acc = res.answered ? res.correct / res.answered : 0;

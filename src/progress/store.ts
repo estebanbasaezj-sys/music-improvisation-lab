@@ -83,6 +83,8 @@ export interface Settings {
   plan: Plan;
   /** el alumno ya eligió su instrumento (y tipo de saxo) en la primera visita */
   instrumentChosen: boolean;
+  /** barra «teoría ↔ práctica»: 0 = solo teoría y oído, 100 = solo tocar el instrumento (por defecto 50) */
+  practiceBias: number;
 }
 
 /** Dónde quedó la práctica de un instrumento: «Retomar» vuelve exactamente ahí (también tras recargar). */
@@ -172,7 +174,7 @@ const emptyProgress = (): InstrumentProgress => ({ skills: {}, lessons: {}, sess
 export const initialState = (): AppState => ({
   version: 1,
   instrument: 'sax',
-  settings: { saxType: 'tenor', noteNames: 'letras', defaultBpm: 100, profile: null, simple: null, plan: 'pro', instrumentChosen: false },
+  settings: { saxType: 'tenor', noteNames: 'letras', defaultBpm: 100, profile: null, simple: null, plan: 'pro', instrumentChosen: false, practiceBias: 50 },
   progress: { sax: emptyProgress(), guitar: emptyProgress(), piano: emptyProgress() },
   shared: { concepts: {} },
   resources: { verified: {}, custom: [] },

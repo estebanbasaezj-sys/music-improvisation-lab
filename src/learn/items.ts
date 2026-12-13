@@ -13,6 +13,7 @@ import { QuizKind } from '../content/types';
 import { PHRASES, phraseById, phraseEvents, fitTonic } from '../content/phrases';
 import { SkillId } from '../progress/store';
 import { FINGERINGS, fingeringFor } from './fingerings';
+import { ARP_WAYS, ArpWay, DRILL_WAYS, DrillWay, arpDrill, drillWaysFor, fitOctave, scaleDrill } from '../theory/drills';
 
 export type ItemSpec =
   | { t: 'ear-highlow' }
@@ -34,7 +35,15 @@ export type ItemSpec =
   | { t: 'order-scale'; scales: string[]; keys: string[] }
   | { t: 'match'; mode: 'chord-notes' | 'interval-semis' | 'note-solfeo' | 'symbol-name' }
   | { t: 'quiz'; kind: QuizKind }
-  | { t: 'play-chord'; chords: string[] };
+  | { t: 'play-chord'; chords: string[] }
+  /** Rutina de técnica: una escala tocada de varias formas (subir, bajar, terceras, grupos…). Claves en la notación del instrumento. */
+  | { t: 'play-scale'; scales: string[]; keys: string[]; ways?: DrillWay[] }
+  /** Arpegios de acordes (sube, baja, sube y baja). Acordes en la notación del instrumento. */
+  | { t: 'play-arp'; chords: string[]; ways?: ArpWay[] };
+
+/** Ejercicios que se responden tocando el instrumento (los cuenta la barra «teoría ↔ práctica»). */
+export const PLAY_TYPES: ItemSpec['t'][] = ['play-note', 'play-seq', 'call-response', 'play-chord', 'play-scale', 'play-arp'];
+export const isPlaySpec = (s: ItemSpec) => PLAY_TYPES.includes(s.t);
 
 export interface AudioSpec {
   seq: { midi: number | number[]; start: number; dur: number }[];
@@ -64,7 +73,7 @@ export interface Item {
   sub?: string;
   audio?: AudioSpec;
   autoplay?: boolean;
-  staff?: { pitches: Pitch[]; durations?: number[] }; // ya en notación del instrumento
+  staff?: { pitches: Pitch[]; durations?: number[]; perLine?: number }; // ya en notación del instrumento; perLine: notas por línea en rutinas largas
   rhythm?: string[]; // patrón a mostrar
   view?: { type: 'keyboard' | 'fretboard' | 'fingering'; midi?: number; fret?: { string: number; fret: number }; fingering?: string; tapRange?: [number, number] };
   answer: Answer;
@@ -242,6 +251,30 @@ export function generateItem(spec: ItemSpec, ctx: GenCtx): Item {
       return { ...base, prompt: `Toca: ${s.name}`, sub: 'Escúchalo, luego tócalo nota a nota. El micrófono comprueba las alturas en orden.', staff: { pitches: ps.map((p) => staffPitch(p, ctx)) },
         audio: { seq: ps.map((p, i) => ({ midi: toConcert(p, ctx), start: i * 0.6, dur: 0.55 })), bpm: 80, voice: 'inst' },
         answer: { type: 'mic-seq', midis: ps.map((p) => toConcert(p, ctx)) }, explain: `${s.name}: ${ps.map((p) => nameOf(p, ctx.solfeo)).join(' – ')}.`, skills: ['escalas'] };
+    }
+    case 'play-scale': {
+      const sc = scaleById(pick(r, spec.scales));
+      const root = parseNote(pick(r, spec.keys));
+      // la dificultad de la lección decide qué formas aparecen (subir/bajar → terceras y grupos de 3 → grupos de 4)
+      const ways = (spec.ways ?? drillWaysFor(3)).filter((w) => DRILL_WAYS[w].level <= ctx.diff);
+      const way = pick<DrillWay>(r, ways.length ? ways : ['sube']);
+      const ps = fitOctave(root, (p) => scaleDrill(p, sc, way), ctx.instrument);
+      const title = `${nameOf(root, ctx.solfeo)} ${sc.name.toLowerCase()} ${DRILL_WAYS[way].name}`;
+      return { ...base, key: `${base.key}:${way}`, prompt: `Toca: ${title}`, sub: `${DRILL_WAYS[way].how} Escúchala primero y luego tócala pareja, sin apuro.${ctx.instrument === 'sax' ? ' (notas escritas para tu saxo)' : ''}`,
+        staff: { pitches: ps.map((p) => staffPitch(p, ctx)), perLine: way === 'grupos3' ? 9 : 8 },
+        audio: { seq: ps.map((p, i) => ({ midi: toConcert(p, ctx), start: i * 0.42, dur: 0.4 })), bpm: 90, voice: 'inst' },
+        answer: { type: 'mic-seq', midis: ps.map((p) => toConcert(p, ctx)) }, explain: `${title}: ${ps.map((p) => nameOf(p, ctx.solfeo)).join(' – ')}.`, skills: ['escalas'] };
+    }
+    case 'play-arp': {
+      const sym = pick(r, spec.chords);
+      const c = parseChord(sym);
+      const way = pick<ArpWay>(r, spec.ways ?? (ctx.diff >= 2 ? ['sube', 'baja', 'subeBaja'] : ['sube', 'subeBaja']));
+      const ps = fitOctave(c.root, (p) => arpDrill(c, p.octave, way), ctx.instrument);
+      const title = `${ARP_WAYS[way].name} de ${chordSymbol(c).replace(/^([A-G][#b]?)/, (m) => nameOf(parseNote(m), ctx.solfeo))}`;
+      return { ...base, key: `${base.key}:${sym}:${way}`, prompt: `Toca: ${title}`, sub: `${ARP_WAYS[way].how} Así tus dedos aprenden dónde está cada acorde.${ctx.instrument === 'sax' ? ' (notas escritas para tu saxo)' : ''}`,
+        staff: { pitches: ps.map((p) => staffPitch(p, ctx)), perLine: 8 },
+        audio: { seq: ps.map((p, i) => ({ midi: toConcert(p, ctx), start: i * 0.45, dur: 0.43 })), bpm: 90, voice: 'inst' },
+        answer: { type: 'mic-seq', midis: ps.map((p) => toConcert(p, ctx)) }, explain: `${title}: ${ps.map((p) => nameOf(p, ctx.solfeo)).join(' – ')}.`, skills: ['escalas'] };
     }
     case 'call-response': {
       const ph = phraseById(pick(r, spec.phrases))!;

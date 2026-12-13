@@ -56,10 +56,44 @@ export class ClapDetector {
   }
 }
 
+// Procesador del worklet: junta bloques de 512 muestras y los envía con el instante (reloj de audio) en que terminan.
+const CLAP_WORKLET = `
+class ClapTap extends AudioWorkletProcessor {
+  constructor() { super(); this.buf = new Float32Array(512); this.n = 0; }
+  process(inputs) {
+    const ch = inputs[0] && inputs[0][0];
+    if (ch) {
+      for (let i = 0; i < ch.length; i++) {
+        this.buf[this.n++] = ch[i];
+        if (this.n === 512) {
+          this.port.postMessage({ buf: this.buf, end: currentTime + (i + 1) / sampleRate });
+          this.buf = new Float32Array(512);
+          this.n = 0;
+        }
+      }
+    }
+    return true;
+  }
+}
+registerProcessor('clap-tap', ClapTap);
+`;
+const workletLoaded = new WeakMap<object, Promise<void>>();
+function loadClapWorklet(ctx: BaseAudioContext): Promise<void> {
+  let p = workletLoaded.get(ctx);
+  if (!p) {
+    const url = URL.createObjectURL(new Blob([CLAP_WORKLET], { type: 'application/javascript' }));
+    p = ctx.audioWorklet.addModule(url).finally(() => URL.revokeObjectURL(url));
+    p.catch(() => workletLoaded.delete(ctx));
+    workletLoaded.set(ctx, p);
+  }
+  return p;
+}
+
 export class ClapListener {
   private mic: MicHandle | null = null;
   private nodes: AudioNode[] = [];
   private det: ClapDetector | null = null;
+  private port: MessagePort | null = null;
   active = false;
 
   /** `onRelease`: la app apagó el micrófono por su cuenta (cambio de pantalla o segundo plano). */
@@ -78,15 +112,21 @@ export class ClapListener {
     const hp = ctx.createBiquadFilter();
     hp.type = 'highpass';
     hp.frequency.value = 1100; // las palmas son ricas en agudos; así se ignora gran parte del bajo y la voz
-    const sp = ctx.createScriptProcessor(512, 1, 1);
+    // Las muestras se leen con un AudioWorklet: el contexto del motor de audio (Tone) no ofrece el antiguo
+    // ScriptProcessor (por eso antes el modo «Palmas» fallaba siempre). Además, el worklet marca cada
+    // bloque con el instante exacto del reloj de audio, así que la medición del ritmo es más precisa.
+    await loadClapWorklet(ctx);
+    if (this.mic !== mic) { mic.close(); throw micClosedError(); }
+    const tap = Tone.getContext().createAudioWorkletNode('clap-tap', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
     const mute = ctx.createGain();
     mute.gain.value = 0;
-    src.connect(hp); hp.connect(sp); sp.connect(mute); mute.connect(ctx.destination);
-    this.nodes = [src, hp, sp, mute];
+    src.connect(hp); hp.connect(tap); tap.connect(mute); mute.connect(ctx.destination);
+    this.nodes = [src, hp, tap, mute];
+    this.port = tap.port;
     this.active = true;
-    sp.onaudioprocess = (ev) => {
-      // el bloque recién capturado termina aproximadamente en el instante actual del contexto
-      const peak = this.det!.process(ev.inputBuffer.getChannelData(0), ctx.currentTime, ctx.sampleRate);
+    tap.port.onmessage = (ev: MessageEvent<{ buf: Float32Array; end: number }>) => {
+      if (!this.det) return;
+      const peak = this.det.process(ev.data.buf, ev.data.end, ctx.sampleRate);
       onLevel?.(Math.sqrt(peak));
     };
   }
@@ -98,8 +138,8 @@ export class ClapListener {
   stop() {
     this.active = false;
     this.nodes.forEach((n) => { try { n.disconnect(); } catch { /* ya desconectado */ } });
-    const sp = this.nodes[2] as ScriptProcessorNode | undefined;
-    if (sp) sp.onaudioprocess = null;
+    if (this.port) this.port.onmessage = null;
+    this.port = null;
     this.nodes = [];
     this.mic?.close();
     this.mic = null;

@@ -5,6 +5,7 @@ import { PROFILE_INFO } from '../product/profile';
 import { INSTRUMENT_LABEL } from '../theory/instruments';
 import { LEVELS } from '../learn/curriculum';
 import { trackFeature } from '../telemetry/telemetry';
+import { PracticeBiasBar } from '../components/PracticeBias';
 
 const fmtDay = (d?: string) => (d ? new Date(d + 'T12:00:00').toLocaleDateString('es', { day: 'numeric', month: 'short' }) : '');
 
@@ -45,6 +46,12 @@ export function LevelPage() {
           <a className="btn primary" href="#/diagnostico">{diag ? 'Revisar mis respuestas' : 'Hacer el diagnóstico'}</a>
         </section>
       </div>
+
+      <section className="card">
+        <h3>Teoría o práctica</h3>
+        <p className="small muted">Elige cuánto de cada lección del Camino es teoría y oído, y cuánto es tocar tu instrumento: escalas, pentatónicas, escala blues y modos en varias formas, y arpegios.</p>
+        <PracticeBiasBar />
+      </section>
 
       <section className="card">
         <h3>¿Quién practica?</h3>

@@ -1428,14 +1428,24 @@ button.top-chip.mic:hover { background: color-mix(in srgb, var(--red) 24%, trans
 @media (prefers-reduced-motion: reduce) { .top-chip.mic .mic-dot { animation: none; } }
 @media (max-width: 430px) { .top-chip.mic b { display: none; } }
 .ts-tuplet { font-size: 10px; font-weight: 700; font-style: italic; fill: #111; }
-.mic-meter { width: min(260px, 100%); margin: .2rem auto; }
-.mic-meter-bar { position: relative; height: 8px; background: var(--line); border-radius: 6px; overflow: hidden; }
-.mic-meter-fill { display: block; height: 100%; background: var(--muted); transition: width 80ms linear; }
-.mic-meter-fill.on { background: var(--green); }
-.mic-meter-fill.clip { background: var(--red); }
-.mic-meter-gate { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text, #fff); opacity: .55; }
-@media (prefers-reduced-motion: reduce) { .mic-meter-fill { transition: none; } }
+.lvl-meter { width: min(260px, 100%); margin: .2rem auto; }
+.lvl-meter-bar { position: relative; height: 8px; background: var(--line); border-radius: 6px; overflow: hidden; }
+.lvl-meter-fill { display: block; height: 100%; background: var(--muted); transition: width 80ms linear; }
+.lvl-meter-fill.on { background: var(--green); }
+.lvl-meter-fill.clip { background: var(--red); }
+.lvl-meter-gate { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text, #fff); opacity: .55; }
+@media (prefers-reduced-motion: reduce) { .lvl-meter-fill { transition: none; } }
 .mic-device { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
 .transp-line { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; justify-content: center; margin: 0; }
 .transp-hint { display: flex; flex-direction: column; align-items: center; gap: .4rem; text-align: center; }
 .transp-hint p { margin: 0; }
+.bias-bar { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: .8rem 1rem; margin: .6rem 0; }
+.bias-head { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+.bias-name { color: var(--accent); font-weight: 650; }
+.bias-row { display: flex; align-items: center; gap: .6rem; margin: .5rem 0 .2rem; }
+.bias-row input[type=range] { flex: 1; min-height: 44px; accent-color: var(--accent); }
+.bias-end { font-size: .85rem; color: var(--muted); white-space: nowrap; }
+.bias-text { margin: .2rem 0 0; }
+.bias-bar.compact .bias-text { font-size: .8rem; }
+.item-staff.wide { max-width: 480px; display: flex; flex-direction: column; gap: .2rem; }
+.item-staff.wide .scroll-x { overflow: visible; }

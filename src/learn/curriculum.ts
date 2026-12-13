@@ -139,13 +139,13 @@ export const UNITS: Unit[] = [
   {
     id: 's1-major', level: 1, track: 'shared', title: 'La escala mayor', goal: 'Construir y reconocer la escala mayor.',
     tips: [{ title: 'Fórmula', text: 'Tono-Tono-Semitono-Tono-Tono-Tono-Semitono. En Do: sin alteraciones. Cada nota tiene un número (grado) del 1 al 7.' }],
-    items: [{ t: 'order-scale', scales: ['major'], keys: ['C', 'G', 'F', 'D', 'Bb'] }, { t: 'quiz', kind: 'scale-notes' }, { t: 'quiz', kind: 'degree' }, { t: 'ear-scale', scales: ['major', 'minor'] }],
+    items: [{ t: 'order-scale', scales: ['major'], keys: ['C', 'G', 'F', 'D', 'Bb'] }, { t: 'quiz', kind: 'scale-notes' }, { t: 'quiz', kind: 'degree' }, { t: 'ear-scale', scales: ['major', 'minor'] }, { t: 'play-scale', scales: ['major'], keys: ['C', 'G', 'F', 'D', 'Bb'] }],
     guide: ['th-major'],
   },
   {
     id: 's1-triads', level: 1, track: 'shared', title: 'Tríadas mayores y menores', goal: 'Construir y oír acordes de tres notas.',
     tips: [{ title: 'Tríada', text: 'Tres notas por terceras: 1-3-5. Mayor: 3ª mayor (4 semitonos). Menor: 3ª menor (3 semitonos).' }],
-    items: [{ t: 'ear-majmin' }, { t: 'build-chord', chords: ['C', 'F', 'G', 'Am', 'Dm', 'Em', 'D', 'A'] }, { t: 'match', mode: 'chord-notes' }, { t: 'ear-chord', qualities: ['maj', 'm', 'dim', 'aug'] }],
+    items: [{ t: 'ear-majmin' }, { t: 'build-chord', chords: ['C', 'F', 'G', 'Am', 'Dm', 'Em', 'D', 'A'] }, { t: 'match', mode: 'chord-notes' }, { t: 'ear-chord', qualities: ['maj', 'm', 'dim', 'aug'] }, { t: 'play-arp', chords: ['C', 'F', 'G', 'Am', 'Dm', 'Em', 'D', 'A'] }],
     guide: ['th-triads'],
   },
   {
@@ -157,7 +157,7 @@ export const UNITS: Unit[] = [
   {
     id: 's1-blues', level: 1, track: 'shared', title: 'El blues de 12 compases', goal: 'Reconocer I-IV-V y la forma del blues.',
     tips: [{ title: 'I – IV – V', text: 'Tres acordes: casa (I), alejarse (IV) y tensión que vuelve (V). El blues los ordena en 12 compases.' }, { title: 'La forma', text: 'I I I I | IV IV I I | V IV I V. Cuenta los compases mientras suena.' }],
-    items: [{ t: 'ear-prog', progs: ['I-IV-V', 'iiVI', 'I-vi-ii-V'] }, { t: 'quiz', kind: 'progression-ear' }],
+    items: [{ t: 'ear-prog', progs: ['I-IV-V', 'iiVI', 'I-vi-ii-V'] }, { t: 'quiz', kind: 'progression-ear' }, { t: 'play-arp', chords: ['C7', 'F7', 'G7', 'Bb7', 'D7'] }, { t: 'play-scale', scales: ['pentMajor'], keys: ['C', 'F', 'G'], ways: ['sube', 'baja', 'subeBaja', 'terceras'] }],
     play: { k: 'workshop', progression: 'blues12', key: 'F', style: 'blues', bpm: 85, ideas: ['blues', 'guide'], text: 'Escucha un solo sencillo sobre el blues y repítelo.' },
     guide: ['th-blues-form'],
   },
@@ -199,20 +199,20 @@ export const UNITS: Unit[] = [
   {
     id: 's2-pent', level: 2, track: 'shared', title: 'Pentatónicas', goal: 'Las escalas de 5 notas del blues y el rock.',
     tips: [{ title: 'Pentatónica menor', text: '1 – b3 – 4 – 5 – b7. En La: La-Do-Re-Mi-Sol. Sin semitonos: casi imposible equivocarse.' }, { title: 'Relativas', text: 'La pentatónica menor de La tiene las mismas notas que la mayor de Do.' }],
-    items: [{ t: 'order-scale', scales: ['pentMinor', 'pentMajor'], keys: ['A', 'E', 'C', 'G', 'D'] }, { t: 'quiz', kind: 'scale-notes' }, { t: 'ear-scale', scales: ['pentMinor', 'pentMajor', 'major'] }],
+    items: [{ t: 'order-scale', scales: ['pentMinor', 'pentMajor'], keys: ['A', 'E', 'C', 'G', 'D'] }, { t: 'quiz', kind: 'scale-notes' }, { t: 'ear-scale', scales: ['pentMinor', 'pentMajor', 'major'] }, { t: 'play-scale', scales: ['pentMinor', 'pentMajor'], keys: ['A', 'E', 'C', 'G', 'D'] }],
     guide: ['th-pentatonic'],
   },
   {
     id: 's2-blues', level: 2, track: 'shared', title: 'Escala blues y blue notes', goal: 'Usar la b5 y la b3 con intención.',
     tips: [{ title: 'Escala blues', text: 'Pentatónica menor + b5. La b5 es de paso: ve al 4 o al 5.' }, { title: 'Sobre el IV7', text: 'La b3 de la tonalidad es la b7 del IV7: por eso la pentatónica menor suena bien en todo el blues.' }],
-    items: [{ t: 'order-scale', scales: ['blues'], keys: ['A', 'F', 'C', 'G'] }, { t: 'ear-scale', scales: ['blues', 'pentMinor', 'major'] }, { t: 'call-response', phrases: ['blues-bluenote', 'blues-call', 'blues-descent'], keys: ['F', 'Bb', 'A'] }],
+    items: [{ t: 'order-scale', scales: ['blues'], keys: ['A', 'F', 'C', 'G'] }, { t: 'ear-scale', scales: ['blues', 'pentMinor', 'major'] }, { t: 'call-response', phrases: ['blues-bluenote', 'blues-call', 'blues-descent'], keys: ['F', 'Bb', 'A'] }, { t: 'play-scale', scales: ['blues', 'bluesMajor'], keys: ['A', 'F', 'C', 'G'] }],
     play: { k: 'workshop', progression: 'blues12', key: 'F', style: 'swing', bpm: 100, ideas: ['blues'], text: 'Pregunta y respuesta con la escala blues.' },
     guide: ['th-blues-scale'],
   },
   {
     id: 's2-sevenths', level: 2, track: 'shared', title: 'Acordes de séptima', goal: 'maj7, m7 y 7: el idioma del jazz.',
     tips: [{ title: 'Tres sabores', text: 'maj7 = 1-3-5-7 (suave). m7 = 1-b3-5-b7 (cálido). 7 = 1-3-5-b7 (tenso, pide resolver).' }],
-    items: [{ t: 'ear-chord', qualities: ['maj7', 'm7', '7'] }, { t: 'build-chord', chords: ['Cmaj7', 'Dm7', 'G7', 'Fmaj7', 'Am7', 'D7', 'Bb7'] }, { t: 'match', mode: 'chord-notes' }, { t: 'quiz', kind: 'chord-notes' }],
+    items: [{ t: 'ear-chord', qualities: ['maj7', 'm7', '7'] }, { t: 'build-chord', chords: ['Cmaj7', 'Dm7', 'G7', 'Fmaj7', 'Am7', 'D7', 'Bb7'] }, { t: 'match', mode: 'chord-notes' }, { t: 'quiz', kind: 'chord-notes' }, { t: 'play-arp', chords: ['Cmaj7', 'Dm7', 'G7', 'Fmaj7', 'Am7', 'D7', 'Bb7'] }],
     guide: ['th-sevenths'],
   },
   {
@@ -258,7 +258,7 @@ export const UNITS: Unit[] = [
   {
     id: 's3-iivi', level: 3, track: 'shared', title: 'El ii-V-I', goal: 'La progresión más importante del jazz.',
     tips: [{ title: 'Función', text: 'ii m7 (preparación) → V7 (tensión) → Imaj7 (reposo). Las raíces se mueven por cuartas.' }],
-    items: [{ t: 'ear-prog', progs: ['iiVI', 'I-IV-V', 'I-vi-ii-V'] }, { t: 'quiz', kind: 'scale-for-chord' }, { t: 'quiz', kind: 'chord-notes' }],
+    items: [{ t: 'ear-prog', progs: ['iiVI', 'I-IV-V', 'I-vi-ii-V'] }, { t: 'quiz', kind: 'scale-for-chord' }, { t: 'quiz', kind: 'chord-notes' }, { t: 'play-arp', chords: ['Dm7', 'G7', 'Cmaj7', 'Gm7', 'C7', 'Fmaj7', 'Cm7', 'F7', 'Bbmaj7'] }],
     play: { k: 'workshop', progression: 'iiVI', key: 'C', style: 'swing', bpm: 100, ideas: ['guide', 'arpeggios'], text: 'Escucha líneas sobre ii-V-I y repítelas.' },
     guide: ['th-iiVI'],
   },
@@ -272,7 +272,7 @@ export const UNITS: Unit[] = [
   {
     id: 's3-modes', level: 3, track: 'shared', title: 'Dórico y mixolidio', goal: 'Dos modos esenciales, en contexto.',
     tips: [{ title: 'Dórico', text: 'Menor con 6ª mayor: sobre m7 (el ii del ii-V-I).' }, { title: 'Mixolidio', text: 'Mayor con b7: sobre los acordes dominantes (V7 y el blues).' }],
-    items: [{ t: 'quiz', kind: 'mode-ear' }, { t: 'ear-scale', scales: ['dorian', 'aeolian', 'mixolydian', 'major'] }, { t: 'quiz', kind: 'scale-for-chord' }],
+    items: [{ t: 'quiz', kind: 'mode-ear' }, { t: 'ear-scale', scales: ['dorian', 'aeolian', 'mixolydian', 'major'] }, { t: 'quiz', kind: 'scale-for-chord' }, { t: 'play-scale', scales: ['dorian', 'mixolydian'], keys: ['D', 'G', 'A', 'C', 'F'] }, { t: 'play-scale', scales: ['aeolian', 'lydian', 'phrygian'], keys: ['A', 'F', 'E', 'D'], ways: ['sube', 'baja', 'subeBaja', 'terceras'] }],
     play: { k: 'workshop', progression: 'dorianVamp', key: 'D', style: 'bossa', bpm: 100, ideas: ['motif', 'space'], text: 'Vamp dórico: escucha la 6ª mayor.' },
     guide: ['th-dorian', 'th-mixo-blues', 'th-tonal-vs-modal'],
   },
@@ -312,7 +312,7 @@ export const UNITS: Unit[] = [
   {
     id: 's4-minor', level: 4, track: 'shared', title: 'ii-V-i menor', goal: 'm7b5 → 7b9 → m: el ii-V-I oscuro.',
     tips: [{ title: 'La b9', text: 'Sobre el V7 de un tono menor suena la b9 (la b6 de la tonalidad). Escala: menor armónica desde la tónica.' }],
-    items: [{ t: 'ear-chord', qualities: ['m7b5', '7', 'm7', 'maj7'] }, { t: 'call-response', phrases: ['iiVImin-line'], keys: ['C', 'G', 'D'] }, { t: 'quiz', kind: 'scale-for-chord' }],
+    items: [{ t: 'ear-chord', qualities: ['m7b5', '7', 'm7', 'maj7'] }, { t: 'call-response', phrases: ['iiVImin-line'], keys: ['C', 'G', 'D'] }, { t: 'quiz', kind: 'scale-for-chord' }, { t: 'play-arp', chords: ['Dm7b5', 'G7', 'Cm7', 'Am7b5', 'D7', 'Gm7'] }, { t: 'play-scale', scales: ['harmonicMinor'], keys: ['C', 'G', 'D'] }],
     play: { k: 'workshop', progression: 'iiVImin', key: 'C', style: 'swing', bpm: 100, ideas: ['targets', 'arpeggios'], text: 'Líneas sobre el ii-V-i menor.' },
     guide: ['th-iiVImin'],
   },
@@ -326,7 +326,7 @@ export const UNITS: Unit[] = [
   {
     id: 's4-bebop', level: 4, track: 'shared', title: 'Lenguaje bebop', goal: 'Líneas largas con escala bebop y enclosures.',
     tips: [{ title: 'Escala bebop', text: 'Mixolidio + 7ª mayor de paso: en corcheas desde una nota del acorde, las notas del acorde caen en los tiempos.' }],
-    items: [{ t: 'call-response', phrases: ['bebop-dominant', 'iiVI-enclosure'], keys: ['F', 'Bb', 'C'] }, { t: 'ear-scale', scales: ['bebopDominant', 'mixolydian', 'dorian'] }],
+    items: [{ t: 'call-response', phrases: ['bebop-dominant', 'iiVI-enclosure'], keys: ['F', 'Bb', 'C'] }, { t: 'ear-scale', scales: ['bebopDominant', 'mixolydian', 'dorian'] }, { t: 'play-scale', scales: ['bebopDominant'], keys: ['G', 'C', 'F'], ways: ['sube', 'baja', 'subeBaja'] }],
     play: { k: 'workshop', progression: 'jazzBlues', key: 'F', style: 'swing', bpm: 140, ideas: ['bebop'], text: 'Líneas bebop sobre el blues.' },
     guide: ['sx-bebop'],
   },
@@ -352,7 +352,7 @@ export const UNITS: Unit[] = [
   {
     id: 's5-keys', level: 5, track: 'shared', title: 'Las 12 tonalidades', goal: 'Tocar lo mismo en cualquier tonalidad.',
     tips: [{ title: 'Círculo de cuartas', text: 'C-F-B♭-E♭-A♭-D♭-G♭-B-E-A-D-G: el orden en que se mueve la música (y en el que practican los jazzistas).' }],
-    items: [{ t: 'order-scale', scales: ['major', 'dorian', 'mixolydian'], keys: ['Db', 'Ab', 'E', 'B', 'F#', 'Eb'] }, { t: 'quiz', kind: 'scale-notes' }, { t: 'quiz', kind: 'chord-notes' }],
+    items: [{ t: 'order-scale', scales: ['major', 'dorian', 'mixolydian'], keys: ['Db', 'Ab', 'E', 'B', 'F#', 'Eb'] }, { t: 'quiz', kind: 'scale-notes' }, { t: 'quiz', kind: 'chord-notes' }, { t: 'play-scale', scales: ['major', 'dorian', 'mixolydian'], keys: ['Db', 'Ab', 'E', 'B', 'F#', 'Eb'] }],
     play: { k: 'workshop', progression: 'iiVI', key: 'Db', style: 'swing', bpm: 120, ideas: ['targets', 'arpeggios'], text: 'Cambia la tonalidad cada 4 vueltas.' },
   },
   {

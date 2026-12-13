@@ -10,11 +10,13 @@ interface Props {
   active?: number | null;
   title?: string;
   onNoteClick?: (i: number) => void;
+  /** ajustar al ancho disponible (achica el pentagrama en vez de desplazarlo hacia el lado) */
+  fit?: boolean;
 }
 
 const LINE = 10; // distancia entre líneas
 
-export function Staff({ pitches, durations, labels, active, title, onNoteClick }: Props) {
+export function Staff({ pitches, durations, labels, active, title, onNoteClick, fit }: Props) {
   const stepOf = (p: Pitch) => p.octave * 7 + p.letter - (4 * 7 + 2); // 0 = E4 (1ª línea)
   const steps = pitches.map(stepOf);
   const minStep = Math.min(-2, ...steps);
@@ -30,7 +32,7 @@ export function Staff({ pitches, durations, labels, active, title, onNoteClick }
   return (
     <div className="scroll-x">
       {title && <div className="staff-title">{title}</div>}
-      <svg className="staff" viewBox={`0 0 ${width} ${height}`} style={{ width: Math.round(width * 1.25), maxWidth: 'none' }} role="img" aria-label={`Notación: ${pitches.map((p) => noteName(p) + p.octave).join(' ')}`}>
+      <svg className="staff" viewBox={`0 0 ${width} ${height}`} style={fit ? { width: '100%', maxWidth: Math.round(width * 1.25) } : { width: Math.round(width * 1.25), maxWidth: 'none' }} role="img" aria-label={`Notación: ${pitches.map((p) => noteName(p) + p.octave).join(' ')}`}>
         {[0, 1, 2, 3, 4].map((i) => <line key={i} x1={6} x2={width - 6} y1={top + i * LINE} y2={top + i * LINE} className="staff-line" />)}
         <text x={8} y={bottomY + 9} className="clef">𝄞</text>
         {pitches.map((p, i) => {

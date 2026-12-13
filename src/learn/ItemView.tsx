@@ -134,7 +134,9 @@ export function ItemView({ item, ctx, onVerdict, locked }: { item: Item; ctx: Ge
       {item.sub && <p className="item-sub">{item.sub}</p>}
       {item.audio && <button className="btn audio-btn" onClick={play}>🔊 {timeline ? 'Escuchar otra vez' : 'Escuchar'}</button>}
       {timeline && <RhythmCounter tl={timeline} />}
-      {item.staff && <div className="item-staff"><Staff pitches={item.staff.pitches} durations={item.staff.durations} /></div>}
+      {item.staff && (item.staff.perLine && item.staff.pitches.length > item.staff.perLine + 1
+        ? <div className="item-staff wide">{chunks(item.staff.pitches, item.staff.perLine).map((ps, i) => <Staff key={i} pitches={ps} fit />)}</div>
+        : <div className="item-staff"><Staff pitches={item.staff.pitches} durations={item.staff.durations} /></div>)}
       {item.rhythm && a.type !== 'rhythm' && <RhythmStaff pattern={item.rhythm} />}
       {item.view?.type === 'fingering' && item.view.fingering && <div className="center"><FingeringDiagram note={item.view.fingering} size={1.1} /></div>}
       {item.view?.type === 'keyboard' && (
@@ -181,3 +183,11 @@ export function ItemView({ item, ctx, onVerdict, locked }: { item: Item; ctx: Ge
 }
 
 export const concertLabel = (m: number) => pitchFromMidi(m);
+
+/** Parte una rutina larga en líneas de pentagrama (la última nota suelta se une a la línea anterior). */
+function chunks<T>(a: T[], n: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < a.length; i += n) out.push(a.slice(i, i + n));
+  if (out.length > 1 && out[out.length - 1].length === 1) out[out.length - 2].push(...out.pop()!);
+  return out;
+}

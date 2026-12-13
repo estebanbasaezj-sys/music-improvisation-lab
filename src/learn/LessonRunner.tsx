@@ -1,7 +1,7 @@
 // Sesión de ejercicios al estilo Duolingo: barra de progreso, respuesta inmediata, los errores
 // vuelven al final, vidas en los desafíos y pantalla de celebración con XP y estrellas.
 import { useMemo, useState } from 'react';
-import { Item, GenCtx, generateItem, ItemSpec } from './items';
+import { Item, GenCtx, generateItem, ItemSpec, isPlaySpec } from './items';
 import { ItemView, Verdict } from './ItemView';
 import { Tip } from './curriculum';
 import { ensureAudio, triggerNotes, Tone } from '../audio/engine';
@@ -111,15 +111,38 @@ function SessionTop({ progress, onExit, title, lives }: { progress: number; onEx
   );
 }
 
-/** Construye la cola de ejercicios para un nodo/sesión. */
-export function buildItems(specs: ItemSpec[], n: number, ctx: GenCtx, avoidMic: boolean): Item[] {
-  const pool = avoidMic ? specs.filter((s) => !['play-note', 'play-seq', 'call-response', 'play-chord'].includes(s.t)) : specs;
+/**
+ * Construye la cola de ejercicios para un nodo/sesión.
+ * `practiceBias` (0–100, barra «teoría ↔ práctica»): qué parte de la lección son ejercicios para tocar el
+ * instrumento. Sin barra (undefined) se alternan las recetas tal como vienen.
+ */
+export function buildItems(specs: ItemSpec[], n: number, ctx: GenCtx, avoidMic: boolean, practiceBias?: number): Item[] {
+  const pool = avoidMic ? specs.filter((s) => !isPlaySpec(s)) : specs;
   const use = pool.length ? pool : specs;
+  if (practiceBias === undefined) return fill(use, n, ctx, 0);
+  const play = use.filter(isPlaySpec);
+  const theory = use.filter((s) => !isPlaySpec(s));
+  if (!play.length || !theory.length) return fill(use, n, ctx, 0);
+  const nPlay = Math.max(0, Math.min(n, Math.round((n * practiceBias) / 100)));
+  const ps = fill(play, nPlay, ctx, 0);
+  const ts = fill(theory, n - nPlay, ctx, 5000);
+  // intercalados de forma pareja (la lección empieza por teoría si hay, para presentar el tema)
+  const out: Item[] = [];
+  let i = 0;
+  let j = 0;
+  for (let k = 0; k < ps.length + ts.length; k++) {
+    const wantPlay = ts.length === 0 || (j < ts.length ? (i + 0.5) / (ps.length || 1) < (j + 0.5) / ts.length : true);
+    if (wantPlay && i < ps.length) out.push(ps[i++]); else if (j < ts.length) out.push(ts[j++]); else out.push(ps[i++]);
+  }
+  return out;
+}
+
+function fill(use: ItemSpec[], n: number, ctx: GenCtx, salt: number): Item[] {
   const out: Item[] = [];
   let last = '';
   for (let k = 0; k < n * 3 && out.length < n; k++) {
     const spec = use[(k + Math.floor(ctx.seed % use.length)) % use.length];
-    const it = generateItem(spec, { ...ctx, seed: ctx.seed * 31 + k * 7 + 1 });
+    const it = generateItem(spec, { ...ctx, seed: ctx.seed * 31 + k * 7 + 1 + salt });
     const sig = it.prompt + JSON.stringify(it.answer);
     if (sig === last && use.length > 1) continue;
     last = sig;

@@ -38,10 +38,10 @@ export function MicMeter({ meter }: { meter: MeterState | null }) {
   const lv = pos(meter.level);
   const over = meter.level >= meter.gate;
   return (
-    <div className="mic-meter" aria-label="Nivel del micrófono">
-      <div className="mic-meter-bar" role="meter" aria-valuemin={-60} aria-valuemax={0} aria-valuenow={Math.round(db(meter.level))}>
-        <span className={`mic-meter-fill ${meter.clip ? 'clip' : over ? 'on' : ''}`} style={{ width: `${lv * 100}%` }} />
-        <i className="mic-meter-gate" style={{ left: `${pos(meter.gate) * 100}%` }} title="Bajo esta marca se considera silencio (se ajusta solo al ruido de la sala)" />
+    <div className="lvl-meter" aria-label="Nivel del micrófono">
+      <div className="lvl-meter-bar" role="meter" aria-valuemin={-60} aria-valuemax={0} aria-valuenow={Math.round(db(meter.level))}>
+        <span className={`lvl-meter-fill ${meter.clip ? 'clip' : over ? 'on' : ''}`} style={{ width: `${lv * 100}%` }} />
+        <i className="lvl-meter-gate" style={{ left: `${pos(meter.gate) * 100}%` }} title="Bajo esta marca se considera silencio (se ajusta solo al ruido de la sala)" />
       </div>
       {meter.clip ? <p className="warn small">Llega saturado: aléjate un poco del micrófono o baja su volumen de entrada.</p>
         : meter.quiet ? <p className="muted small">Casi no llega sonido. Si estás tocando, acércate al micrófono o revisa en Progreso → Sonido qué micrófono usa la app.</p>

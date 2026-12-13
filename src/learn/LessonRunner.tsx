@@ -2,6 +2,8 @@
 // vuelven al final, vidas en los desafíos y pantalla de celebración con XP y estrellas.
 import { useMemo, useState } from 'react';
 import { Item, GenCtx, generateItem, ItemSpec, isPlaySpec } from './items';
+import { ChordWheel } from '../components/ChordWheel';
+import { lessonById } from '../content/lessons';
 import { ItemView, Verdict } from './ItemView';
 import { Tip } from './curriculum';
 import { ensureAudio, triggerNotes, Tone } from '../audio/engine';
@@ -20,8 +22,8 @@ function chime(ok: boolean) {
   });
 }
 
-export function ItemSession({ items, ctx, hearts, requeueWrong = true, intro, title, onFinish, onExit, recordToProfile = true }: {
-  items: Item[]; ctx: GenCtx; hearts?: number; requeueWrong?: boolean; intro?: Tip[]; title: string;
+export function ItemSession({ items, ctx, hearts, requeueWrong = true, intro, guide, title, onFinish, onExit, recordToProfile = true }: {
+  items: Item[]; ctx: GenCtx; hearts?: number; requeueWrong?: boolean; intro?: Tip[]; guide?: string[]; title: string;
   onFinish: (r: SessionResult) => void; onExit: () => void; recordToProfile?: boolean;
 }) {
   const [queue, setQueue] = useState<Item[]>(items);
@@ -72,8 +74,16 @@ export function ItemSession({ items, ctx, hearts, requeueWrong = true, intro, ti
         <div className="tip-card">
           <Mascot inst={ctx.instrument} size={96} mood="happy" />
           <h2>{t.title}</h2>
-          <p>{t.text}</p>
-          <button className="btn primary big" onClick={() => setTip(tip + 1 < intro.length ? tip + 1 : -1)}>{tip + 1 < intro.length ? 'Siguiente' : '¡A practicar!'}</button>
+          {t.text.split('\n').map((para, i) => <p key={i}>{para}</p>)}
+          {t.wheel && <ChordWheel compact initialKey={t.wheel.key} initialShape={t.wheel.shape} />}
+          {tip + 1 === intro.length && guide && guide.length > 0 && (
+            <p className="small tip-guide">📘 Explicación completa, con ejemplos para escuchar: {guide.map((g, i) => <span key={g}>{i > 0 && ' · '}<a href={`#/leccion/${g}`} target="_blank" rel="noopener">{lessonById(g)?.title ?? g}</a></span>)}</p>
+          )}
+          <p className="muted small">{tip + 1} de {intro.length}</p>
+          <div className="row gap center wrap">
+            {tip > 0 && <button className="btn" onClick={() => setTip(tip - 1)}>← Anterior</button>}
+            <button className="btn primary big" onClick={() => setTip(tip + 1 < intro.length ? tip + 1 : -1)}>{tip + 1 < intro.length ? 'Siguiente' : '¡A practicar!'}</button>
+          </div>
         </div>
       </div>
     );

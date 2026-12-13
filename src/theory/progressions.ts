@@ -55,6 +55,11 @@ export const PROGRESSIONS: ProgressionTemplate[] = [
     bars: [[B('1', 'maj', 'I')], [B('4', 'maj', 'IV')], [B('5', 'maj', 'V')], [B('1', 'maj', 'I')]],
   },
   {
+    id: 'I-vi-IV-V', name: 'I – vi – IV – V (pop)', level: 1,
+    description: 'La progresión de cientos de canciones pop y de los años 50: tónica, su relativo menor, subdominante y dominante. En la rueda armónica dibuja un cuadrilátero.',
+    bars: [[B('1', 'maj', 'I')], [B('6', 'm', 'vi')], [B('4', 'maj', 'IV')], [B('5', 'maj', 'V')]],
+  },
+  {
     id: 'I-vi-ii-V', name: 'I – vi – ii – V (turnaround)', level: 1,
     description: 'El "turnaround" que vuelve al principio. Base de Rhythm Changes y de cientos de canciones.',
     bars: [[B('1', 'maj7', 'Imaj7')], [B('6', 'm7', 'vi m7')], [B('2', 'm7', 'ii m7')], [B('5', '7', 'V7')]],

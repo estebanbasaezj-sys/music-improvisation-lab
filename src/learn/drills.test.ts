@@ -80,3 +80,19 @@ describe('barra teoría ↔ práctica', () => {
     }
   });
 });
+
+import { CONCEPT_NAME, conceptsAsked } from './concepts';
+import { unitsFor } from './curriculum';
+describe('enseñar antes de preguntar', () => {
+  it('ningún ejercicio pregunta algo que el Camino no explicó antes (o en la misma unidad)', () => {
+    const gaps: string[] = [];
+    for (const inst of ['sax', 'guitar', 'piano'] as const) {
+      const taught = new Set<string>();
+      for (const u of unitsFor(inst)) {
+        (u.teaches ?? []).forEach((c) => taught.add(c));
+        for (const spec of u.items) for (const c of conceptsAsked(spec)) if (!taught.has(c)) gaps.push(`${inst} · ${u.id}: ${spec.t}${spec.t === 'quiz' ? ':' + spec.kind : ''} pide ${CONCEPT_NAME[c]}`);
+      }
+    }
+    expect([...new Set(gaps)]).toEqual([]);
+  });
+});

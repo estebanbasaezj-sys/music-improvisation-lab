@@ -25,7 +25,12 @@ export function usePathState(inst: InstrumentId) {
   const ps = s.path[inst];
   const doneSet = new Set(Object.keys(ps.nodes));
   const current = nodes.find((n) => !doneSet.has(n.id)) ?? nodes[nodes.length - 1];
-  return { nodes, ps, doneSet, current };
+  // hasta dónde se puede llegar: la primera lección pendiente después de la última completada. Así, si el
+  // Camino suma lecciones nuevas en niveles que ya pasaste, no te bloquean lo que ya habías alcanzado.
+  let lastDone = -1;
+  nodes.forEach((n) => { if (doneSet.has(n.id)) lastDone = n.index; });
+  const reach = Math.max(current.index, nodes.find((n) => n.index > lastDone && !doneSet.has(n.id))?.index ?? current.index);
+  return { nodes, ps, doneSet, current, reach };
 }
 
 const norm = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -33,7 +38,7 @@ const norm = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u
 export function PathPage() {
   const s = useAppState();
   const inst = s.instrument;
-  const { nodes, ps, doneSet, current } = usePathState(inst);
+  const { nodes, ps, doneSet, current, reach } = usePathState(inst);
   const [sel, setSel] = useState<string | null>(null);
   const units = unitsFor(inst);
   // por defecto solo se abre donde vas: tu nivel y tu unidad actual (los demás capítulos quedan cerrados)
@@ -101,7 +106,7 @@ export function PathPage() {
               <span className="chev" aria-hidden="true">▾</span>
             </button>
             {open && lvUnits.map((u) => (
-              <UnitBlock key={u.id} unit={u} unitNo={units.indexOf(u) + 1} nodes={nodes.filter((n) => n.unit.id === u.id)} doneSet={doneSet} ps={ps} current={current} sel={sel} setSel={setSel} inst={inst}
+              <UnitBlock key={u.id} unit={u} unitNo={units.indexOf(u) + 1} nodes={nodes.filter((n) => n.unit.id === u.id)} doneSet={doneSet} ps={ps} current={current} reach={reach} sel={sel} setSel={setSel} inst={inst}
                 open={!!query || openU.has(u.id)} onToggle={() => setOpenU(toggle(openU, u.id))} />
             ))}
           </section>
@@ -114,8 +119,8 @@ export function PathPage() {
 
 const TRAIL = [0, 46, 74, 46, 0, -46, -74, -46];
 
-function UnitBlock({ unit, unitNo, nodes, doneSet, ps, current, sel, setSel, inst, open, onToggle }: { unit: Unit; unitNo: number; nodes: PathNode[]; doneSet: Set<string>; ps: ReturnType<typeof usePathState>['ps']; current: PathNode; sel: string | null; setSel: (s: string | null) => void; inst: InstrumentId; open: boolean; onToggle: () => void }) {
-  const unitLocked = nodes[0].index > current.index;
+function UnitBlock({ unit, unitNo, nodes, doneSet, ps, current, reach, sel, setSel, inst, open, onToggle }: { unit: Unit; unitNo: number; nodes: PathNode[]; doneSet: Set<string>; ps: ReturnType<typeof usePathState>['ps']; current: PathNode; reach: number; sel: string | null; setSel: (s: string | null) => void; inst: InstrumentId; open: boolean; onToggle: () => void }) {
+  const unitLocked = nodes[0].index > reach;
   const flip = unitNo % 2 === 0 ? -1 : 1;
   const unitDone = nodes.every((n) => doneSet.has(n.id));
   const stars = nodes.reduce((a, n) => a + (ps.nodes[n.id]?.stars ?? 0), 0);
@@ -146,7 +151,7 @@ function UnitBlock({ unit, unitNo, nodes, doneSet, ps, current, sel, setSel, ins
         {nodes.map((n, k) => {
           const done = doneSet.has(n.id);
           const isCur = n.id === current.id;
-          const locked = !done && n.index > current.index;
+          const locked = !done && n.index > reach;
           const st = ps.nodes[n.id];
           return (
             <div key={n.id} className={`node-wrap ${sel === n.id ? 'open' : ''}`} style={{ transform: `translateX(${TRAIL[k % TRAIL.length] * flip}px)` }}>
@@ -193,7 +198,7 @@ export function NodePage({ id }: { id: string }) {
   if (node.kind === 'play') return <div className="page"><PlayNode node={node} onDone={(stars) => { completeNode(inst, node.id, stars, stars / 3); addXp(15); exit(); }} /></div>;
   return (
     <div className="page lesson-page">
-      <ItemSession items={items} ctx={ctx} hearts={node.kind === 'challenge' ? 3 : undefined} intro={node.kind === 'learn' ? node.unit.tips : undefined} title={`${node.unit.title} · ${KIND_NAME[node.kind]}`}
+      <ItemSession items={items} ctx={ctx} hearts={node.kind === 'challenge' ? 3 : undefined} intro={node.kind === 'learn' ? node.unit.tips : undefined} guide={node.kind === 'learn' ? node.unit.guide : undefined} title={`${node.unit.title} · ${KIND_NAME[node.kind]}`}
         onExit={exit}
         onFinish={(res) => {
           const acc = res.answered ? res.correct / res.answered : 1;

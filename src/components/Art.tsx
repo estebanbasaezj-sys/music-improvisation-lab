@@ -142,6 +142,7 @@ const P: Record<string, string> = {
   keys: 'M3 5h18v14H3z M8 5v8 M12 5v8 M16 5v8 M8 13v6 M12 13v6 M16 13v6',
   gauge: 'M3.5 17a8.5 8.5 0 0 1 17 0 M12 17l4.2-5.2 M7 17h.01 M17 17h.01',
   play: 'M8 5.5v13l10.5-6.5z',
+  wheel: 'M12 2.5a9.5 9.5 0 1 0 .01 0 M12 6.5a5.5 5.5 0 1 0 .01 0 M12 2.5v4 M21.5 12h-4 M12 21.5v-4 M2.5 12h4 M9 9.8l6 .2-3 4.8z',
 };
 
 export type IconName = keyof typeof P;

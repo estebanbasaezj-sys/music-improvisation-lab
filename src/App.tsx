@@ -1,3 +1,4 @@
+import { WheelPage } from './pages/Wheel';
 import { useEffect, useState } from 'react';
 import { update, useAppState } from './progress/store';
 import { INSTRUMENT_LABEL, InstrumentId, SAX_TRANSPOSITION } from './theory/instruments';
@@ -59,6 +60,7 @@ const MORE: NavItem[] = [
   { path: 'willie', label: 'Jazz Everyone', icon: 'play', hint: 'Curso de Willie Thomas: video, ideas y vocabulario' },
   { path: 'vocabulario', label: 'Vocabulario', icon: 'cards', hint: 'Tus frases en 12 tonalidades' },
   { path: 'teoria', label: 'Teoría', icon: 'theory', hint: 'Conceptos aplicados' },
+  { path: 'rueda', label: 'Rueda armónica', icon: 'wheel', hint: 'Círculo de quintas y figuras de las progresiones' },
   { path: 'grabaciones', label: 'Grabaciones', icon: 'mic', hint: 'Tus tomas guardadas' },
   { path: 'recursos', label: 'Recursos', icon: 'link', hint: 'Vídeos y sitios recomendados' },
   { path: 'ajustar', label: 'Ajustar mi nivel', icon: 'gauge', hint: 'Prueba de nivel y diagnóstico' },
@@ -117,6 +119,7 @@ export function App() {
     case 'leccion': page = <LessonPage id={arg} />; break;
     case 'lab': page = <Lab />; break;
     case 'teoria': page = <TheoryPage />; break;
+    case 'rueda': page = <WheelPage />; break;
     case 'canciones': page = <SongsPage />; break;
     case 'cancion': page = <SongPage id={arg} />; break;
     case 'recursos': page = <ResourcesPage />; break;

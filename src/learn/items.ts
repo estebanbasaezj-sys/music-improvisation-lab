@@ -34,7 +34,8 @@ export type ItemSpec =
   | { t: 'build-chord'; chords: string[] }
   | { t: 'order-scale'; scales: string[]; keys: string[] }
   | { t: 'match'; mode: 'chord-notes' | 'interval-semis' | 'note-solfeo' | 'symbol-name' }
-  | { t: 'quiz'; kind: QuizKind }
+  /** `pool`: limita lo que pregunta (escalas, tipos de acorde, progresiones o casos ya enseñados) */
+  | { t: 'quiz'; kind: QuizKind; pool?: string[] }
   | { t: 'play-chord'; chords: string[] }
   /** Rutina de técnica: una escala tocada de varias formas (subir, bajar, terceras, grupos…). Claves en la notación del instrumento. */
   | { t: 'play-scale'; scales: string[]; keys: string[]; ways?: DrillWay[] }
@@ -328,7 +329,7 @@ export function generateItem(spec: ItemSpec, ctx: GenCtx): Item {
       return { ...base, prompt: 'Une las parejas', answer: { type: 'pairs', pairs }, explain: pairs.map((p) => `${p[0]} = ${p[1]}`).join(' · '), skills: spec.mode === 'note-solfeo' ? ['escalas'] : ['acordes', 'armonia'] };
     }
     case 'quiz': {
-      const q = makeQuestion(spec.kind, { sax: ctx.sax });
+      const q = makeQuestion(spec.kind, { sax: ctx.sax, pool: spec.pool });
       const audio: AudioSpec | undefined = q.audio ? { seq: q.audio.mode === 'chords' ? q.audio.midis.map((m, i) => ({ midi: m, start: i * 1.5, dur: 1.4 })) : q.audio.midis.map((m, i) => ({ midi: m, start: q.audio!.midis[0].length > 1 && i === 0 ? 0 : i, dur: 0.95 })), bpm: 80, voice: 'piano' } : undefined;
       return { ...base, prompt: q.prompt, audio, autoplay: !!audio, view: q.highlight?.fret ? { type: 'fretboard', fret: q.highlight.fret } : q.highlight?.keyMidi !== undefined ? { type: 'keyboard', midi: q.highlight.keyMidi } : undefined,
         answer: { type: 'choice', options: q.options, correct: q.answer }, explain: q.explanation, skills: QUIZ_SKILLS[spec.kind] };

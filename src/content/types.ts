@@ -11,7 +11,8 @@ export const STEP_LABEL: Record<Step, string> = {
 
 export type QuizKind =
   | 'interval-ear' | 'chord-ear' | 'triad-ear' | 'chord-notes' | 'scale-for-chord' | 'fret-note'
-  | 'key-note' | 'sax-transpose' | 'progression-ear' | 'degree' | 'guide-tone' | 'mode-ear' | 'scale-notes';
+  | 'key-note' | 'sax-transpose' | 'progression-ear' | 'degree' | 'guide-tone' | 'mode-ear' | 'scale-notes'
+  | 'circle' | 'diatonic';
 
 export type Exercise = { step: Step; title: string; text?: string } & (
   | { kind: 'scale'; scale: string; key: string; showArpeggio?: string }

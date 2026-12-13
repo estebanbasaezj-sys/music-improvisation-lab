@@ -1449,3 +1449,29 @@ button.top-chip.mic:hover { background: color-mix(in srgb, var(--red) 24%, trans
 .bias-bar.compact .bias-text { font-size: .8rem; }
 .item-staff.wide { max-width: 480px; display: flex; flex-direction: column; gap: .2rem; }
 .item-staff.wide .scroll-x { overflow: visible; }
+/* rueda armónica */
+.wheel { display: flex; flex-direction: column; align-items: center; gap: .6rem; }
+.wheel svg { width: min(100%, 380px); height: auto; touch-action: manipulation; }
+.wheel.compact svg { width: min(100%, 300px); }
+.wh-cell path { fill: var(--bg2); stroke: var(--line); stroke-width: 1; cursor: pointer; transition: fill .2s; }
+.wh-cell.in path { fill: color-mix(in srgb, var(--accent) 22%, var(--card)); }
+.wh-cell.in.minor path { fill: color-mix(in srgb, var(--accent2, #A9BEDD) 26%, var(--card)); }
+.wh-cell.in.dim path { fill: color-mix(in srgb, var(--red, #E0B7A4) 26%, var(--card)); }
+.wh-cell.tonic path { stroke: var(--accent); stroke-width: 2.5; }
+.wh-cell.lit path { fill: var(--accent); }
+.wh-cell.lit text { fill: #1b1916; }
+.wh-name { text-anchor: middle; font-size: 11px; font-weight: 650; fill: var(--muted); pointer-events: none; }
+.wh-cell.in .wh-name { fill: var(--text); }
+.wh-cell.major .wh-name { font-size: 13px; }
+.wh-roman { text-anchor: middle; font-size: 9.5px; fill: var(--accent); font-weight: 700; pointer-events: none; }
+.wh-shape { fill: color-mix(in srgb, var(--accent) 14%, transparent); stroke: var(--accent); stroke-width: 3; stroke-linejoin: round; pointer-events: none; }
+.wh-shape.open { fill: none; }
+.wh-arrowhead { fill: var(--accent); }
+.wh-key { text-anchor: middle; font-size: 18px; font-weight: 700; fill: var(--accent); }
+.wh-key-sub { text-anchor: middle; font-size: 10px; fill: var(--muted); }
+.wh-controls { width: 100%; max-width: 560px; }
+.wh-controls .chip-row { justify-content: center; }
+.wh-explain { background: var(--bg2); border-radius: 12px; padding: .6rem .8rem; margin-top: .5rem; }
+.wh-explain p { margin: .2rem 0; }
+.tip-card .wheel { margin: .4rem 0; }
+@media (prefers-reduced-motion: reduce) { .wh-cell path { transition: none; } }

@@ -80,6 +80,25 @@ Sección **Piano** (en «Más», o en «Hoy» si tu instrumento es el piano):
 - **XP, meta diaria, racha con protectores, estrellas y logros**.
 - **Prueba de nivel adaptativa**: preguntas, ejercicios reales de cada nivel (sube si aciertas, se detiene si fallas) e improvisación grabada opcional, analizada por el micrófono (notas en la escala, notas del acorde, registro y frases).
 
+### Enseñar antes de preguntar
+
+Ningún ejercicio pregunta algo que el Camino todavía no explicó. En `src/learn/concepts.ts` cada ejercicio declara qué conceptos necesita y cada unidad qué conceptos enseña; una prueba (`src/learn/drills.test.ts`) recorre el Camino de los tres instrumentos y falla si se rompe el orden. Al agregar una unidad o un ejercicio, declara sus conceptos; los cuestionarios aceptan `pool` para limitar las preguntas a lo ya enseñado.
+
+### Tocar en el Camino
+
+- **«¿Cómo quieres avanzar?»** (en Camino y en Ajustar mi nivel): reparte cada lección entre teoría/oído y ejercicios para tocar, en cinco pasos de *Solo teoría* a *Solo tocar*.
+- **Rutinas de técnica** (`src/theory/drills.ts`): escalas subiendo, bajando, sube y baja, por terceras y en grupos de 3 y 4, y arpegios, en un registro cómodo del instrumento. La dificultad del nodo decide qué formas aparecen.
+
+### Rueda armónica
+
+El círculo de quintas en tres anillos (mayores, relativos menores y disminuidos), en su propia sección y dentro de «Aprende». Muestra los 7 acordes de la tonalidad como una ventana y las progresiones como figuras: triángulo I-IV-V, cuadrilátero I-vi-IV-V, flecha ii-V-I, zigzag del turnaround y dominante secundario. Código: `src/theory/wheel.ts` y `src/components/ChordWheel.tsx`.
+
+### Micrófono en los ejercicios
+
+- **Detección de notas** (`src/recording/pitch.ts`): filtros de entrada, compuerta de ruido que se adapta a la sala y tolerancia a vibrato, sonido con aire y cortes breves; cuenta las notas repetidas.
+- **Medidor de nivel**: avisa si la señal satura o casi no llega. El micrófono de entrada se elige en Progreso → Sonido.
+- **Transposición a la vista**: avisa cuando lo tocado calza con el otro saxo (tenor en Si♭ / alto en Mi♭) y permite cambiarlo con un toque.
+
 ## Sacar solos (estudio tipo Transcribe! / Amazing Slow Downer + separación con IA)
 
 1. **Abrir un audio**: archivo de audio o video (se usa su audio), enlace directo, una grabación tuya o un proyecto guardado. Con un **enlace de YouTube** el video se reproduce dentro de la app y puedes **capturar su audio mientras suena** (o capturar cualquier otra pestaña): la app no descarga nada de YouTube, graba en tu equipo lo que suena, para estudio personal.

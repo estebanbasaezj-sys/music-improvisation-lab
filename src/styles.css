@@ -1493,3 +1493,14 @@ button.top-chip.mic:hover { background: color-mix(in srgb, var(--red) 24%, trans
 .note-roll { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: crosshair; margin: 6px 0; }
 .roll-box { margin-top: 12px; }
 .roll-box h4 { margin: 0 0 4px; }
+.song-now { display: flex; gap: 12px; align-items: baseline; margin: 4px 0 8px; }
+.song-now small { color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-size: .72rem; }
+.song-now b { font-family: var(--font-display, inherit); font-size: 1.6rem; min-width: 4ch; }
+.song-title { margin: 0; }
+.roll-lh { color: #6fa8dc; font-weight: 600; }
+.roll-rh { color: #e2b96a; font-weight: 600; }
+.song-controls > * + * { margin-top: 10px; }
+.wait-box { border: 1px dashed var(--line, #3a352e); border-radius: 10px; padding: 10px; }
+.wait-box.on { border-style: solid; border-color: #2f9e6e; background: color-mix(in srgb, #2f9e6e 10%, transparent); }
+.hint-card { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.hint-card p { margin: 0; flex: 1 1 320px; }

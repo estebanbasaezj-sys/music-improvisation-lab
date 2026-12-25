@@ -48,7 +48,7 @@ const PRIMARY: NavItem[] = [
 ];
 /** El resto de herramientas, a un toque desde «Más». */
 const MORE: NavItem[] = [
-  { path: 'piano', label: 'Piano', icon: 'keys', hint: 'Teclado MIDI, acordes, temas y acordes de un video' },
+  { path: 'piano', label: 'Piano', icon: 'keys', hint: 'Teclado MIDI, acordes, temas y sacar temas de una grabación' },
   { path: 'lab', label: 'Laboratorio', icon: 'sliders', hint: 'Taller, cadencias, escalas y acordes' },
   { path: 'estudio', label: 'Sacar solos', icon: 'headphones', hint: 'Separa el instrumento y transcribe' },
   { path: 'canciones', label: 'Canciones', icon: 'note', hint: 'Análisis armónico de standards' },

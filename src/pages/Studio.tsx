@@ -666,7 +666,7 @@ export function StudioPage() {
                       <div className="roll-box">
                         <h4>🎹 Todas las notas del piano (las dos manos)</h4>
                         <p className="muted small">La partitura muestra una sola línea; aquí ves cada nota que tocó el pianista, con el zoom de la onda. Azul = mano izquierda, dorado = derecha. Para practicarlo con tu teclado y el modo espera, usa Piano → «Sacar un tema».</p>
-                        <NoteRoll notes={removeHarmonics(notes)} t0={Math.max(scoreSpan[0], view[0])} t1={Math.min(scoreSpan[1], Math.max(view[1], view[0] + 0.5))} pos={pos} onSeek={seek} sel={sel} onSelect={(r) => setSel(r)} />
+                        <NoteRoll notes={notes} t0={Math.max(scoreSpan[0], view[0])} t1={Math.min(scoreSpan[1], Math.max(view[1], view[0] + 0.5))} pos={pos} onSeek={seek} sel={sel} onSelect={(r) => setSel(r)} />
                       </div>
                     )}
                   </>

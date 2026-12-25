@@ -51,10 +51,11 @@ export function beatLabel(beat: number, firstBar = 1): string {
   return `c. ${bar + firstBar}, t. ${whole + 1}${sub}`;
 }
 
-/** Texto de un tramo: «c. 3, t. 2 → c. 4, t. 4». El final se muestra como el último tiempo incluido. */
+/** Texto de un tramo: «c. 3, t. 2 → c. 4, t. 4» (el final es el último tiempo que toca el tramo). */
 export function rangeLabel(r: BeatRange, firstBar = 1): string {
-  const endShown = Math.max(r[0], r[1] - 0.25);
-  return `${beatLabel(r[0], firstBar)} → ${beatLabel(Math.floor(endShown * 4 + 1e-9) / 4, firstBar)}`;
+  const last = Math.max(Math.floor(r[0] + 1e-9), Math.ceil(r[1] - 1e-9) - 1);
+  const bar = Math.floor(last / 4 + 1e-9);
+  return `${beatLabel(r[0], firstBar)} → c. ${bar + firstBar}, t. ${last - bar * 4 + 1}`;
 }
 
 /** Posición en tiempos de un punto x dentro de una línea de la partitura con compases. */

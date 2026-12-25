@@ -28,7 +28,8 @@ describe('selección en la partitura', () => {
     expect(beatLabel(0)).toBe('c. 1, t. 1');
     expect(beatLabel(5.5)).toBe('c. 2, t. 2 y');
     expect(beatLabel(4, 9)).toBe('c. 10, t. 1');
-    expect(rangeLabel([4, 8])).toBe('c. 2, t. 1 → c. 2, t. 4 a');
+    expect(rangeLabel([4, 8])).toBe('c. 2, t. 1 → c. 2, t. 4');
+    expect(rangeLabel([1.5, 2.5])).toBe('c. 1, t. 2 y → c. 1, t. 3');
   });
   it('convierte la posición del puntero en tiempos', () => {
     const l = { fromBar: 4, bars: 4, left: 34, barW: 190, beatW: 44, pad: 14 };

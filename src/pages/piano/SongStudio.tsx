@@ -72,7 +72,9 @@ export function SongStudio({ initialUrl }: { initialUrl?: string }) {
   const [recTrack, setRecTrack] = useState<'mezcla' | 'piano'>('mezcla');
   const [hands, setHands] = useState<HandPick>('ambas');
   const [split, setSplit] = useState(60);
-  const [minAmp, setMinAmp] = useState(0.2);
+  const [minAmp, setMinAmp] = useState(0.15);
+  // en el piano, las octavas y quintas sobre el bajo son notas reales: el filtro de armónicos va apagado
+  const [dropHarm, setDropHarm] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [wait, setWait] = useState(false);
   const [step, setStep] = useState(0);
@@ -89,7 +91,7 @@ export function SongStudio({ initialUrl }: { initialUrl?: string }) {
   const left = (f: FeatureId) => { const a = access(app, f); return a.left !== undefined ? ` (${a.left} gratis este mes)` : ''; };
 
   const dur = orig?.duration ?? 0;
-  const notes = useMemo(() => (raw ? removeHarmonics(raw).filter((n) => n.amp >= minAmp) : []), [raw, minAmp]);
+  const notes = useMemo(() => (raw ? (dropHarm ? removeHarmonics(raw) : raw).filter((n) => n.amp >= minAmp) : []), [raw, minAmp, dropHarm]);
   const handNotes = useMemo(() => notes.filter((n) => inHand(n.midi, hands, split)), [notes, hands, split]);
 
   // ------------------------------------------------ abrir y sacar el tema
@@ -375,10 +377,11 @@ export function SongStudio({ initialUrl }: { initialUrl?: string }) {
                 </select>
               </label>
               <label className="field inline"><span>Notas suaves</span>
-                <input type="range" min={0.1} max={0.5} step={0.05} value={minAmp} onChange={(e) => setMinAmp(+e.target.value)} aria-label="Umbral de notas suaves" />
+                <input type="range" min={0.05} max={0.5} step={0.05} value={minAmp} onChange={(e) => setMinAmp(+e.target.value)} aria-label="Umbral de notas suaves" />
               </label>
+              <label className="toggle"><input type="checkbox" checked={dropHarm} onChange={() => setDropHarm(!dropHarm)} /> Quitar ecos de octava</label>
             </div>
-            <p className="muted small">«Manos» decide qué toca el piano de la app y qué se ilumina: elige «Derecha» y toca tú la izquierda. «Notas suaves»: súbelo si aparecen notas que no están (ecos, armónicos); bájalo si faltan notas.</p>
+            <p className="muted small">«Manos» decide qué toca el piano de la app y qué se ilumina: elige «Derecha» y toca tú la izquierda. «Notas suaves»: súbelo si aparecen notas que no están; bájalo si faltan notas. «Quitar ecos de octava» borra notas que suenan una octava o una 12ª sobre otra más fuerte (a veces son resonancias, pero en el piano muchas son reales).</p>
 
             <div className={`wait-box ${wait ? 'on' : ''}`}>
               <div className="row gap wrap">

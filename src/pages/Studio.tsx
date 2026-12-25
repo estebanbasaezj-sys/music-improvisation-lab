@@ -3,7 +3,7 @@
 // juega con volumen, velocidad y tono, haz loop de un fragmento, llévalo a partitura y lee una explicación
 // de lo que usa el solo (modo, acordes, recursos).
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Analysis, TNote, analyzeAudio, decodeAudio, removeHarmonics, secToBeat, skyline, stretchBuffer, transcribeNotes } from '../audio/studio';
+import { Analysis, TNote, analyzeAudio, beatToSec, decodeAudio, removeHarmonics, secToBeat, skyline, stretchBuffer, transcribeNotes } from '../audio/studio';
 import { PC_NAMES } from '../audio/analysis';
 import { Tone, ensureAudio, playSequence, stopSequence, registerActivity, endActivity } from '../audio/engine';
 import { Instrument, INSTRUMENT_INFO, leadGain, midSide, rms, sliceBuffer, spectralGain, toWav } from '../audio/stems';
@@ -18,6 +18,10 @@ import { StudioProject, deleteProject, listProjects, saveProject } from '../reco
 import { addVocab, useAppState } from '../progress/store';
 import { Card, StatusBadge, useNames, useTransposer, voiceFor } from '../components/common';
 import { Workshop } from '../components/Workshop';
+import { SoloPlayer } from '../components/SoloPlayer';
+import { BeatRange } from '../instruments/selection';
+import { BackingStyle } from '../audio/backing';
+import { NoteRoll } from './studio/NoteRoll';
 import { useOnStopAll } from '../components/Mixer';
 import { isEmbedded } from '../recording/pitch';
 import { timedAi, trackFeature } from '../telemetry/telemetry';
@@ -68,7 +72,8 @@ export function StudioPage() {
   const [orig, setOrig] = useState<AudioBuffer | null>(null);
   const [instrument, setInstrument] = useState<Instrument>(app.instrument === 'sax' ? 'sax' : app.instrument);
   const [stems, setStems] = useState<Stems | null>(null);
-  const [mode, setMode] = useState<'full' | 'stems'>('full');
+  // «score» = 3ª sección: el solo escrito en partitura, con la grabación o una base generada
+  const [mode, setMode] = useState<'full' | 'stems' | 'score'>('full');
   const [mixState, setMixState] = useState<Record<string, TrackState>>({});
   const [focusOverride, setFocusOverride] = useState<string | null>(null); // pista elegida a mano para estudiar
   // edición y reproducción
@@ -89,6 +94,9 @@ export function StudioPage() {
   const [allNotes, setAllNotes] = useState(false);
   const [quant, setQuant] = useState(0.5);
   const [showWorkshop, setShowWorkshop] = useState(false);
+  const [scoreSpan, setScoreSpan] = useState<[number, number] | null>(null); // segundos transcritos para la partitura
+  const [noteEdits, setNoteEdits] = useState<Record<string, { shift?: number; del?: boolean }>>({});
+  const [scoreStyle, setScoreStyle] = useState<BackingStyle>('swing');
   // estado general
   const [busy, setBusy] = useState<{ label: string; p: number; cancel?: () => void } | null>(null);
   const [err, setErr] = useState('');
@@ -111,12 +119,13 @@ export function StudioPage() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useOnStopAll(() => stop());
 
-  // ventana de trabajo: canción completa o el fragmento separado
-  const win: [number, number] = mode === 'stems' && stems ? [stems.from, stems.to] : [0, orig?.duration ?? 1];
-  const tracks: Record<string, AudioBuffer> = mode === 'stems' && stems ? stems.tracks : orig ? { orig } : {};
+  // ventana de trabajo: canción completa o el fragmento separado (también en la partitura, si hay pistas)
+  const sepOn = (mode === 'stems' || mode === 'score') && !!stems;
+  const win: [number, number] = sepOn ? [stems!.from, stems!.to] : [0, orig?.duration ?? 1];
+  const tracks: Record<string, AudioBuffer> = sepOn ? stems!.tracks : orig ? { orig } : {};
   /** pista a estudiar: la elegida a mano o la que corresponde al instrumento */
   const focusFor = (st: Stems | null) => (st && focusOverride && st.tracks[focusOverride] ? focusOverride : focusOf(instrument, st));
-  const focus = focusFor(mode === 'stems' ? stems : null);
+  const focus = focusFor(sepOn ? stems : null);
   const trackIds = Object.keys(tracks).sort((a, b) => (a === focus ? -1 : b === focus ? 1 : 0));
 
   // ------------------------------------------------ velocidad y tono (SoundTouch, por pista)
@@ -138,11 +147,11 @@ export function StudioPage() {
       if (!cancel) { setProc(out); setBusy(null); if (wasPlaying) setTimeout(() => play(), 50); }
     }, 300);
     return () => { cancel = true; clearTimeout(id); };
-  }, [orig, stems, mode, speed, semi]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [orig, stems, sepOn, speed, semi]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ------------------------------------------------ carga
   const resetFor = (b: AudioBuffer) => {
-    stop(); setAn(null); setNotes(null); setChordEdits({}); setShowWorkshop(false); setStems(null); setMode('full'); setFocusOverride(null);
+    stop(); setAn(null); setNotes(null); setChordEdits({}); setShowWorkshop(false); setStems(null); setMode('full'); setFocusOverride(null); setScoreSpan(null); setNoteEdits({});
     setOrig(b); setPos(0); setSel(null); setMarkers([]); setView([0, b.duration]); setSpeed(1); setSemi(0); setMixState({});
   };
   const load = async (data: Blob, n: string, src: string) => {
@@ -218,15 +227,17 @@ export function StudioPage() {
   const stopRef = useRef(stop);
   stopRef.current = stop;
   const stopper = useRef(() => stopRef.current()).current;
-  const play = async (from = pos) => {
+  /** `region`: repetir ese tramo (segundos) aunque el loop del estado todavía no se haya actualizado. */
+  const play = async (from = pos, region?: [number, number]) => {
     if (!orig || !Object.keys(proc).length) return;
     await ensureAudio();
     stop();
     const c = ctx();
     const ws = win[0];
-    const loopOn = loop && sel && sel[1] - sel[0] > 0.2;
-    const a = loopOn ? Math.max(win[0], sel![0]) : win[0];
-    const b = loopOn ? Math.min(win[1], sel![1]) : win[1];
+    const lp = region ?? sel;
+    const loopOn = (!!region || loop) && !!lp && lp[1] - lp[0] > 0.2;
+    const a = loopOn ? Math.max(win[0], lp![0]) : win[0];
+    const b = loopOn ? Math.min(win[1], lp![1]) : win[1];
     let p = from;
     if (p < a || p >= b - 0.05) p = a;
     const m = c.createGain();
@@ -358,11 +369,11 @@ export function StudioPage() {
   }
 
   // ------------------------------------------------ armonía, tempo y transcripción
-  const analyze = async () => {
-    if (!orig) return;
+  const analyze = async (): Promise<boolean> => {
+    if (!orig) return false;
     setErr('');
     let buf = orig, base = 0;
-    if (mode === 'stems' && stems) {
+    if (sepOn && stems) {
       // acompañamiento sin el instrumento elegido: acordes más limpios
       // los acordes viven en «resto» (piano, guitarra): se conserva aunque el solista haya caído ahí
       const ids = ['drums', 'bass', 'other', 'center', 'sides'].filter((k) => stems.tracks[k] && !(k === focus && (k === 'drums' || k === 'bass')));
@@ -372,17 +383,20 @@ export function StudioPage() {
       buf = acc; base = stems.from;
     }
     setBusy({ label: 'Analizando armonía y tempo', p: 0 });
-    try { setAn({ a: await timedAi({ op: 'armonia', where: 'device', model: 'cromagrama + tempo', inputSec: buf.duration }, () => analyzeAudio(buf, (p, label) => setBusy({ label, p }))), base }); } catch (e) { setErr(`Error de análisis: ${(e as Error).message}`); }
+    let ok = false;
+    try { setAn({ a: await timedAi({ op: 'armonia', where: 'device', model: 'cromagrama + tempo', inputSec: buf.duration }, () => analyzeAudio(buf, (p, label) => setBusy({ label, p }))), base }); ok = true; } catch (e) { setErr(`Error de análisis: ${(e as Error).message}`); }
     setBusy(null);
+    return ok;
   };
-  const transcribe = async () => {
-    if (!orig) return;
-    if (!allow('transcripcion')) return;
+  /** `range`: segundos del original a transcribir (si no, el loop o los primeros 40 s). */
+  const transcribe = async (range?: [number, number]): Promise<boolean> => {
+    if (!orig) return false;
+    if (!allow('transcripcion')) return false;
     setErr('');
-    const isStems = mode === 'stems' && stems;
+    const isStems = sepOn && stems;
     const src = isStems ? stems!.tracks[focus] : orig;
     const off = isStems ? stems!.from : 0;
-    const [a, b] = sel ? [sel[0] - off, sel[1] - off] : [0, Math.min(src.duration, 40)];
+    const [a, b] = range ? [range[0] - off, range[1] - off] : sel ? [sel[0] - off, sel[1] - off] : [0, Math.min(src.duration, 40)];
     const label = `Transcribiendo ${isStems ? `la pista «${TRACK_LABEL[focus]}»` : 'la mezcla'} (Basic Pitch, en tu dispositivo)`;
     setBusy({ label, p: 0 });
     try {
@@ -390,8 +404,20 @@ export function StudioPage() {
       countUse('transcripcion');
       const [lo, hi] = INSTRUMENT_INFO[instrument].range;
       setNotes(ns.map((n) => ({ ...n, start: n.start + off })).filter((n) => n.midi >= lo && n.midi <= hi));
+      setBusy(null);
+      return true;
     } catch (e) { setErr(`No se pudo transcribir: ${(e as Error).message}. Prueba con un fragmento más corto.`); }
     setBusy(null);
+    return false;
+  };
+  /** 3ª sección: armonía + transcripción del solo de una vez, para verlo en partitura. */
+  const MAX_SCORE_SEC = 90;
+  const writeScore = async () => {
+    if (!orig) return;
+    if (!A && !(await analyze())) return;
+    const span: [number, number] = sel && sel[1] - sel[0] > 1 ? [Math.max(win[0], sel[0]), Math.min(win[1], sel[1])] : [win[0], Math.min(win[1], win[0] + MAX_SCORE_SEC)];
+    if (span[1] - span[0] > MAX_SCORE_SEC) span[1] = span[0] + MAX_SCORE_SEC;
+    if (await transcribe(span)) { setScoreSpan(span); setNoteEdits({}); }
   };
 
   // acordes por compás (en el tiempo del análisis)
@@ -408,12 +434,14 @@ export function StudioPage() {
   }, [A, chordEdits]);
   const selBars = useMemo(() => {
     if (!A || !bars.length) return [0, 0];
-    if (!sel) return [0, Math.min(bars.length, 16)];
-    const s0 = sel[0] - base, s1 = sel[1] - base;
+    // en la partitura manda el tramo transcrito (el loop se usa para repetir, no para recortar)
+    const span = mode === 'score' && scoreSpan ? scoreSpan : sel;
+    if (!span) return [0, Math.min(bars.length, 16)];
+    const s0 = span[0] - base, s1 = span[1] - base;
     const f = bars.findIndex((_, i) => (bars[i + 1]?.start ?? Infinity) > s0);
     const l = bars.findIndex((b) => b.start >= s1);
     return [Math.max(0, f), Math.max(f + 1, l < 0 ? bars.length : l)];
-  }, [A, bars, sel, base]);
+  }, [A, bars, sel, base, mode, scoreSpan]);
   const chart = bars.slice(selBars[0], selBars[1]).map((b) => (b.halves[0] === b.halves[1] || b.halves.length === 1 ? b.halves[0] : b.halves.join(' '))).join(' | ') + ' |';
   const events: ChordEvent[] = useMemo(() => { try { return bars.length ? parseChart(chart) : []; } catch { return []; } }, [chart, bars.length]);
   const melody = useMemo(() => {
@@ -435,8 +463,38 @@ export function StudioPage() {
     }
     return clean;
   }, [notes, A, selBars, quant, allNotes, base]);
+  // correcciones hechas a mano en la partitura (½ tono, octava, borrar), por nota detectada
+  useEffect(() => { setNoteEdits({}); }, [notes, quant, allNotes]);
+  const edited = useMemo(() => {
+    const out: typeof melody = [];
+    const keys: string[] = [];
+    melody.forEach((n) => {
+      const k = `${n.start}:${n.midi}`;
+      const e = noteEdits[k];
+      if (e?.del) return;
+      out.push({ ...n, midi: n.midi + (e?.shift ?? 0) });
+      keys.push(k);
+    });
+    return { notes: out, keys };
+  }, [melody, noteEdits]);
+  const editNote = (k: string, e: { shift?: number; del?: boolean } | null) => setNoteEdits((x) => { const y = { ...x }; if (e) y[k] = e; else delete y[k]; return y; });
+  const b0 = A ? A.downbeatOffset + selBars[0] * 4 : 0;
+  /** segundos (del original) de una posición en tiempos de la partitura */
+  const beatSec = (x: number) => (A ? beatToSec(x + b0, A.beats) + base : 0);
+  const followIdx = useMemo(() => {
+    if (!A || !playing || mode !== 'score') return null;
+    const x = secToBeat(pos - base, A.beats) - b0;
+    let k: number | null = null;
+    edited.notes.forEach((n, i) => { if (n.start <= x + 0.02 && x < n.start + n.dur + 0.3) k = i; });
+    return k;
+  }, [A, playing, mode, pos, base, b0, edited]);
+  const loopRecording = (r: BeatRange) => {
+    const s0 = beatSec(r[0]), s1 = beatSec(r[1]);
+    setSel([s0, s1]); setLoop(true);
+    void play(s0, [s0, s1]);
+  };
   const keyRoot = A ? pitchFromMidi(60 + A.key.tonic) : pitchFromMidi(60);
-  const report = useMemo(() => (events.length && melody.length >= 4 && A ? analyzeSolo(melody, events, { keyRoot, minor: A.key.minor, blues: false, names: { note: t.noteName, chord: t.chordName }, firstBar: selBars[0] + 1, rangeName: (m) => { const p = t.pitch(pitchFromMidi(m)); return `${names(p)}${p.octave}`; } }) : null), [events, melody, A, t.instrument, t.sax, app.settings.noteNames]); // eslint-disable-line react-hooks/exhaustive-deps
+  const report = useMemo(() => (events.length && edited.notes.length >= 4 && A ? analyzeSolo(edited.notes, events, { keyRoot, minor: A.key.minor, blues: false, names: { note: t.noteName, chord: t.chordName }, firstBar: selBars[0] + 1, rangeName: (m) => { const p = t.pitch(pitchFromMidi(m)); return `${names(p)}${p.octave}`; } }) : null), [events, edited, A, t.instrument, t.sax, app.settings.noteNames]); // eslint-disable-line react-hooks/exhaustive-deps
   const total = events.reduce((a, e) => a + e.beats, 0);
   const jumpBar = (bar: number) => { const b = bars[bar - 1]; if (b) seek(b.start + base); };
   const editChord = (k: number) => {
@@ -496,13 +554,12 @@ export function StudioPage() {
           </Card>
 
           <Card title="3 · Editor: escuchar, loop, velocidad y tono">
-            {stems && (
-              <div className="row gap wrap mode-switch">
-                <button className={`chip ${mode === 'full' ? 'on' : ''}`} onClick={() => { stop(); setMode('full'); setView([0, orig.duration]); }}>Canción completa</button>
-                <button className={`chip ${mode === 'stems' ? 'on' : ''}`} onClick={() => { stop(); setMode('stems'); setView([stems.from, stems.to]); setPos(stems.from); }}>✂️ Pistas separadas ({fmt(stems.from)}–{fmt(stems.to)})</button>
-              </div>
-            )}
-            <Waveform mix={orig} focus={mode === 'stems' && stems ? stems.tracks[focus] : null} t0={win[0]} span={win[1] - win[0]} view={[Math.max(win[0], view[0]), Math.min(win[1], Math.max(view[1], view[0] + 0.5))]} pos={pos} sel={sel} markers={markers} bars={waveBars}
+            <div className="row gap wrap mode-switch" role="tablist" aria-label="Qué ver en el editor">
+              <button role="tab" aria-selected={mode === 'full'} className={`chip ${mode === 'full' ? 'on' : ''}`} onClick={() => { stop(); setMode('full'); setView([0, orig.duration]); }}>Canción completa</button>
+              {stems && <button role="tab" aria-selected={mode === 'stems'} className={`chip ${mode === 'stems' ? 'on' : ''}`} onClick={() => { stop(); setMode('stems'); setView([stems.from, stems.to]); setPos(stems.from); }}>✂️ Pistas separadas ({fmt(stems.from)}–{fmt(stems.to)})</button>}
+              <button role="tab" aria-selected={mode === 'score'} className={`chip ${mode === 'score' ? 'on' : ''}`} onClick={() => { stop(); setMode('score'); if (stems) { setView([stems.from, stems.to]); setPos(stems.from); } }}>🎼 Partitura y base</button>
+            </div>
+            <Waveform mix={orig} focus={sepOn ? stems!.tracks[focus] : null} t0={win[0]} span={win[1] - win[0]} view={[Math.max(win[0], view[0]), Math.min(win[1], Math.max(view[1], view[0] + 0.5))]} pos={pos} sel={sel} markers={markers} bars={waveBars}
               onView={setView} onSeek={seek} onSelect={(s) => setSel(s ? [Math.max(win[0], s[0]), Math.min(win[1], s[1])] : null)} />
             {mode === 'stems' && stems ? (
               <div className="multitrack">
@@ -524,6 +581,8 @@ export function StudioPage() {
                   onDownload={(id) => downloadWav(tracks[id], `${name} - ${TRACK_LABEL[id] ?? id}.wav`)} />
                 <p className="muted small">Cada franja muestra la onda de ese instrumento (más alta = suena más fuerte) y se mueve con el zoom del editor. <b>M</b> silencia, <b>S</b> deja sonar solo esa pista (puedes marcar varias), el control desliza el volumen (doble clic: 100 %) y ⬇ la descarga. «Estudiar esta» elige la pista que se transcribe y se resalta arriba.</p>
               </div>
+            ) : mode === 'score' ? (
+              <p className="hint small">{stems ? <>Pistas separadas: estudias <b>{TRACK_LABEL[focus]}</b>.</> : 'Sin separar: se transcribe la mezcla (separa primero en el paso 4 para una partitura más limpia).'} Abajo de los controles está la partitura del solo.</p>
             ) : stems ? (
               <p className="hint small">Estás viendo la canción completa. Cambia a «✂️ Pistas separadas» para ver cada instrumento por separado y controlar su volumen.</p>
             ) : (
@@ -549,6 +608,71 @@ export function StudioPage() {
               {markers.map((m, i) => <button key={i} className="chip" onClick={() => seek(m.t)} onDoubleClick={() => setMarkers(markers.filter((_, j) => j !== i))} title="Doble clic para borrar">⚑ {m.label} · {fmt(m.t)}</button>)}
             </div>
             <p className="muted small">Atajos: espacio = reproducir/parar · [ y ] = inicio/fin del loop · L = activar loop · M = marca · ← → = mover 2 s (Mayús: 10 s) · ↑ ↓ = velocidad. Velocidad y tono con SoundTouch (alta calidad).</p>
+            {mode === 'score' && (
+              <section className="score-panel" aria-label="Partitura del solo">
+                <h3>🎼 El solo en partitura</h3>
+                {!scoreSpan || !A || !notes ? (
+                  <>
+                    <p className="small">La app detecta la armonía y el tempo del acompañamiento y escribe en partitura {sel && sel[1] - sel[0] > 1 ? <b>el loop marcado ({fmt(sel[0])}–{fmt(sel[1])})</b> : <b>los primeros {Math.round(Math.min(MAX_SCORE_SEC, win[1] - win[0]))} s{stems ? ' de las pistas separadas' : ''}</b>} de {stems ? <>la pista <b>{TRACK_LABEL[focus]}</b></> : 'la mezcla'}, con el cifrado encima. Luego lo escuchas con la grabación real o con una base generada, lo repites por tramos y lo corriges nota a nota.</p>
+                    <button className="btn primary big" onClick={writeScore} disabled={!!busy}>🎼 Escribir el solo en partitura{left('transcripcion')}</button>
+                    {!stems && <p className="muted small">Consejo: separa primero el instrumento (paso 4). Con la mezcla completa, el piano y el bajo ensucian la partitura.</p>}
+                  </>
+                ) : edited.notes.length === 0 ? (
+                  <>
+                    <p className="warn small">No se detectaron notas claras de {info.label.toLowerCase()} en ese tramo. Prueba con la pista separada, otro instrumento en el paso 2 u otro tramo.</p>
+                    <button className="btn" onClick={writeScore} disabled={!!busy}>Volver a intentar</button>
+                  </>
+                ) : (
+                  <>
+                    <div className="row gap wrap score-src">
+                      <span className="small muted">Grabación real:</span>
+                      <button className="chip" onClick={() => { applyPreset(stems ? 'solo' : 'all'); void play(); }}>🎧 {stems ? 'Solo el instrumento' : 'La mezcla'}</button>
+                      {stems && <button className="chip" onClick={() => { applyPreset('minus'); void play(); }}>🎷 El acompañamiento real (sin el solista)</button>}
+                      {stems && <button className="chip" onClick={() => { applyPreset('front'); void play(); }}>⭐ Todo, con el solo al frente</button>}
+                      {playing && <button className="chip" onClick={stop}>■ Parar</button>}
+                    </div>
+                    <p className="muted small">Mientras suena la grabación, la partitura marca la nota que va sonando. La barra de abajo toca una <b>base generada</b> con los acordes detectados (batería, bajo y piano) a la velocidad que elijas, con o sin la melodía transcrita.</p>
+                    <div className="row gap wrap">
+                      <label className="field inline"><span>Estilo de la base</span>
+                        <select value={scoreStyle} onChange={(e) => setScoreStyle(e.target.value as BackingStyle)}>
+                          <option value="swing">Swing</option><option value="blues">Blues / shuffle</option><option value="ballad">Balada</option><option value="bossa">Bossa nova</option><option value="funk">Funk</option><option value="pop">Pop / rock</option>
+                        </select>
+                      </label>
+                      <select value={quant} onChange={(e) => setQuant(+e.target.value)} aria-label="Cuantización"><option value={0.5}>Cuantizar a corcheas</option><option value={0.25}>A semicorcheas</option><option value={1 / 3}>A tresillos</option><option value={1}>A negras</option></select>
+                      <button className="btn sm" onClick={writeScore} disabled={!!busy}>↻ Volver a escribir{sel && scoreSpan && (Math.abs(sel[0] - scoreSpan[0]) > 0.5 || Math.abs(sel[1] - scoreSpan[1]) > 0.5) ? ' el loop marcado' : ''}</button>
+                      {Object.keys(noteEdits).length > 0 && <button className="btn sm" onClick={() => setNoteEdits({})}>↺ Deshacer mis correcciones ({Object.keys(noteEdits).length})</button>}
+                    </div>
+                    <SoloPlayer key={`${chart}-${scoreStyle}-${t.instrument}-${t.sax}`} events={events} notes={edited.notes} keyRoot={keyRoot} blues={scoreStyle === 'blues'} style={scoreStyle} bpm={Math.round(A.bpm)} source="Sacar solos"
+                      title={`${name} · c. ${selBars[0] + 1}–${selBars[1]}`} firstBarNumber={selBars[0] + 1} follow={followIdx}
+                      pickExtra={(r) => <button className="btn sm" onClick={() => loopRecording(r)}>🎧 Repetir en la grabación</button>}
+                      noteTools={(i) => {
+                        const k = edited.keys[i];
+                        if (!k) return null;
+                        const e = noteEdits[k] ?? {};
+                        const sh = (d: number) => editNote(k, { shift: (e.shift ?? 0) + d });
+                        return (
+                          <span className="note-tools" role="group" aria-label="Corregir la nota">
+                            <span className="small muted">Corregir:</span>
+                            <button className="btn sm" onClick={() => sh(1)} title="Medio tono arriba">▲ ½</button>
+                            <button className="btn sm" onClick={() => sh(-1)} title="Medio tono abajo">▼ ½</button>
+                            <button className="btn sm" onClick={() => sh(12)} title="Una octava arriba">8va ▲</button>
+                            <button className="btn sm" onClick={() => sh(-12)} title="Una octava abajo">8va ▼</button>
+                            <button className="btn sm" onClick={() => editNote(k, { ...e, del: true })}>🗑 Borrar</button>
+                            {e.shift ? <button className="btn sm" onClick={() => editNote(k, null)}>↺</button> : null}
+                          </span>
+                        );
+                      }} />
+                    {instrument === 'piano' && notes && (
+                      <div className="roll-box">
+                        <h4>🎹 Todas las notas del piano (las dos manos)</h4>
+                        <p className="muted small">La partitura muestra una sola línea; aquí ves cada nota que tocó el pianista, con el zoom de la onda. Azul = mano izquierda, dorado = derecha. Para practicarlo con tu teclado y el modo espera, usa Piano → «Sacar un tema».</p>
+                        <NoteRoll notes={removeHarmonics(notes)} t0={Math.max(scoreSpan[0], view[0])} t1={Math.min(scoreSpan[1], Math.max(view[1], view[0] + 0.5))} pos={pos} onSeek={seek} sel={sel} onSelect={(r) => setSel(r)} />
+                      </div>
+                    )}
+                  </>
+                )}
+              </section>
+            )}
           </Card>
 
           <Card title="4 · Separar instrumentos" actions={<StatusBadge status="beta" />}>
@@ -601,13 +725,13 @@ export function StudioPage() {
             <Card title="6 · Partitura del solo" actions={<StatusBadge status="beta" />}>
               <p className="small">Transcribe {sel ? 'el loop marcado' : 'los primeros 40 s'} de {mode === 'stems' && stems ? <>la pista <b>{TRACK_LABEL[focus]}</b></> : 'la mezcla (separa primero para mejores resultados)'} con Basic Pitch (Spotify, código abierto, en tu dispositivo). Se muestran las notas en el registro de {info.label.toLowerCase()}, en la notación de tu instrumento.</p>
               <div className="row gap wrap">
-                <button className="btn primary" onClick={transcribe} disabled={!!busy}>🎼 Transcribir notas{left('transcripcion')}</button>
+                <button className="btn primary" onClick={() => transcribe()} disabled={!!busy}>🎼 Transcribir notas{left('transcripcion')}</button>
                 {notes && <>
                   <label className="toggle"><input type="checkbox" checked={allNotes} onChange={() => setAllNotes(!allNotes)} />Todas las notas (acordes)</label>
                   <select value={quant} onChange={(e) => setQuant(+e.target.value)}><option value={0.5}>Cuantizar a corcheas</option><option value={0.25}>A semicorcheas</option><option value={1 / 3}>A tresillos</option><option value={1}>A negras</option></select>
-                  <button className="btn" onClick={() => playSequence(voiceFor(t.instrument), melody.map((n) => ({ midi: n.midi, start: n.start, dur: n.dur })), A.bpm * speed, { label: `Transcripción: ${name}`, swing: quant === 0.5 })}>▶ Escuchar la transcripción</button>
+                  <button className="btn" onClick={() => playSequence(voiceFor(t.instrument), edited.notes.map((n) => ({ midi: n.midi, start: n.start, dur: n.dur })), A.bpm * speed, { label: `Transcripción: ${name}`, swing: quant === 0.5 })}>▶ Escuchar la transcripción</button>
                   <button className="btn" onClick={() => stopSequence()}>■</button>
-                  <button className="btn" disabled={!melody.length} onClick={() => { addVocab({ title: `${name} (c. ${selBars[0] + 1}–${selBars[1]})`, source: 'Sacar solos', key: noteName(keyRoot), chart, notes: melody, instrument: app.instrument }); setMsg('✔ Guardado en Mi vocabulario.'); }}>☆ Guardar en vocabulario</button>
+                  <button className="btn" disabled={!edited.notes.length} onClick={() => { addVocab({ title: `${name} (c. ${selBars[0] + 1}–${selBars[1]})`, source: 'Sacar solos', key: noteName(keyRoot), chart, notes: edited.notes, instrument: app.instrument }); setMsg('✔ Guardado en Mi vocabulario.'); }}>☆ Guardar en vocabulario</button>
                 </>}
               </div>
               {notes && (melody.length ? (

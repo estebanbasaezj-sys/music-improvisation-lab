@@ -191,3 +191,13 @@ export function secToBeat(t: number, beats: number[]): number {
   const last = beats.length - 1;
   return last + (t - beats[last]) / (beats[last] - beats[last - 1]);
 }
+
+/** Inverso de secToBeat: segundos de una posición en tiempos (interpolando entre los pulsos detectados). */
+export function beatToSec(b: number, beats: number[]): number {
+  if (beats.length < 2) return b / 2;
+  const last = beats.length - 1;
+  if (b <= 0) return beats[0] + b * (beats[1] - beats[0]);
+  if (b >= last) return beats[last] + (b - last) * (beats[last] - beats[last - 1]);
+  const i = Math.floor(b);
+  return beats[i] + (b - i) * (beats[i + 1] - beats[i]);
+}

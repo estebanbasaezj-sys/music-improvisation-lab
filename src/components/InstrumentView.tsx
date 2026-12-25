@@ -3,9 +3,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Fretboard, Mark, Role } from '../instruments/Fretboard';
 import { guitarFingerings } from '../theory/fingering';
 import { Keyboard } from '../instruments/Keyboard';
-import { Staff } from '../instruments/Staff';
 import { Note, Pitch, midi, pc } from '../theory/notes';
-import { playMidi, useNames, useTransposer } from './common';
+import { playMidi, useNames, useTransposer, voiceFor } from './common';
+import { StaffLoop, seqEvents } from './StaffLoop';
 
 export interface ViewNote {
   note: Note;
@@ -112,7 +112,8 @@ export function InstrumentView({ notes, sequence, durations, labelMode = 'degree
   });
   return (
     <div>
-      <Staff pitches={written} durations={durations} labels={labels} active={active} onNoteClick={(i) => playMidi(t.instrument, midi(seq[i]))} title={t.isSax ? `Notación ${t.label}` : 'Notación (concierto)'} />
+      <StaffLoop pitches={written} durations={durations} labels={labels} active={active} onNoteClick={(i) => playMidi(t.instrument, midi(seq[i]))} title={t.isSax ? `Notación ${t.label}` : 'Notación (concierto)'}
+        events={seqEvents(seq.map(midi), durations)} voice={voiceFor(t.instrument)} bpm={100} />
     </div>
   );
 }

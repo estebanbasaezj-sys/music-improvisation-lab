@@ -147,6 +147,7 @@ input.wide { flex: 1; min-width: 220px; }
 
 /* staff */
 .staff { height: auto; display: block; background: var(--paper); border-radius: 10px; }
+.staff.selectable { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .staff-title { font-size: .8rem; color: var(--muted); }
 .staff-line { stroke: #333; stroke-width: 1; }
 .clef { font-size: 52px; fill: #222; font-family: 'Noto Music', 'Bravura', serif; }
@@ -296,6 +297,13 @@ input.wide { flex: 1; min-width: 220px; }
 .ts-chord { font-size: 13px; font-weight: 700; fill: #1d1f27; font-family: system-ui, sans-serif; }
 .ts-label { font-size: 9.5px; font-weight: 700; text-anchor: middle; }
 .ts-hl { fill: color-mix(in srgb, var(--accent) 18%, transparent); }
+.tstaff.selectable { touch-action: pan-y; cursor: text; user-select: none; -webkit-user-select: none; }
+.ts-sel rect { fill: color-mix(in srgb, #2f9e6e 20%, transparent); }
+.ts-sel-edge { stroke: #2f9e6e; stroke-width: 2.4; }
+.ts-note.in-sel ellipse { stroke-width: 2.2; }
+.sel-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 10px; margin: 6px 0; border-radius: 10px; border: 1px solid color-mix(in srgb, #2f9e6e 55%, transparent); background: color-mix(in srgb, #2f9e6e 12%, transparent); }
+.sel-bar .sel-what { font-weight: 600; margin-right: auto; }
+.sel-hint { margin: 2px 0 6px; }
 .ts-note { cursor: pointer; }
 .ts-active, .ts-note.active ellipse { filter: drop-shadow(0 0 3px #f2b544); stroke: #f2b544 !important; stroke-width: 3 !important; }
 .rest { fill: #222; }
@@ -309,6 +317,7 @@ input.wide { flex: 1; min-width: 220px; }
 .legend.roles { display: flex; flex-wrap: wrap; gap: .5rem; font-size: .78rem; color: var(--muted); }
 .legend.roles i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 3px; vertical-align: middle; }
 .note-info { background: var(--bg2); border-radius: 8px; padding: .4rem .7rem; font-size: .92rem; }
+.note-info p { margin: 0 0 6px; }
 .turn { font-size: 1.15rem; font-weight: 700; padding: .5rem .8rem; border-radius: 10px; margin: .4rem 0; text-align: center; }
 .turn.escucha { background: color-mix(in srgb, var(--blue) 15%, transparent); color: var(--blue); }
 .turn.tu { background: color-mix(in srgb, var(--green) 20%, transparent); color: var(--green); animation: pulse 1s infinite alternate; }
@@ -1475,3 +1484,12 @@ button.top-chip.mic:hover { background: color-mix(in srgb, var(--red) 24%, trans
 .wh-explain p { margin: .2rem 0; }
 .tip-card .wheel { margin: .4rem 0; }
 @media (prefers-reduced-motion: reduce) { .wh-cell path { transition: none; } }
+
+/* ---------- partitura y base (Sacar solos) y sacar un tema (piano) ---------- */
+.score-panel { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line, #3a352e); }
+.score-panel h3 { margin: 0 0 6px; }
+.score-src { margin: 6px 0; }
+.note-tools { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.note-roll { width: 100%; display: block; border-radius: 10px; touch-action: pan-y; cursor: crosshair; margin: 6px 0; }
+.roll-box { margin-top: 12px; }
+.roll-box h4 { margin: 0 0 4px; }

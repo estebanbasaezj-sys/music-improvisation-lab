@@ -36,11 +36,12 @@ export const CHORD_FAMILIES: ChordFamily[] = [
 ];
 
 /** Patrones de acompañamiento para piano. */
-export type PatternId = 'bloques' | 'balada' | 'pop8' | 'charleston' | 'negras' | 'bossa';
+export type PatternId = 'bloques' | 'balada' | 'pop8' | 'gospel' | 'charleston' | 'negras' | 'bossa';
 export const PATTERNS: Record<PatternId, { name: string; what: string; jazz: boolean }> = {
   bloques: { name: 'Acordes en bloque', what: 'Mano izquierda: la fundamental. Mano derecha: el acorde en los tiempos 1 y 3. Lo más sencillo para empezar.', jazz: false },
   balada: { name: 'Balada arpegiada', what: 'Mano izquierda: fundamental y 5ª. Mano derecha: el acorde desplegado en corcheas (1-5-8-3…).', jazz: false },
   pop8: { name: 'Pop en corcheas', what: 'Mano izquierda: fundamental en 1 y 3. Mano derecha: el acorde en corcheas, con acento en 2 y 4.', jazz: false },
+  gospel: { name: 'Balada de piano con octavas', what: 'Como se acompaña una balada pop al piano: octavas en la izquierda y un bajo que camina hacia el acorde siguiente; la derecha con inversiones cercanas, anticipaciones en el «y» y un adorno sus4 → 3 en los acordes mayores.', jazz: false },
   negras: { name: 'Negras (estilo Freddie Green)', what: 'El voicing en los cuatro tiempos, corto y suave: la base del swing.', jazz: true },
   charleston: { name: 'Charleston', what: 'El ritmo clásico del comping: tiempo 1 y el «y» del 2. Deja aire para el solista.', jazz: true },
   bossa: { name: 'Bossa nova', what: 'Acorde sincopado sobre el bajo en 1 y 3 (patrón de dos compases).', jazz: true },
@@ -76,10 +77,10 @@ export const POP_TUNES: PianoTune[] = [
     id: 'let-it-be', title: 'Let It Be', artist: 'The Beatles', year: 1970, key: 'C', style: 'pop', tempo: 72, practiceTempo: 66,
     chart: 'C G | Am F | C G | F C | C G | Am F | C G | F C | Am G | F C | C G | F C |',
     sections: [{ label: 'Estrofa', fromBar: 0, toBar: 7 }, { label: 'Estribillo', fromBar: 8, toBar: 11 }],
-    pattern: 'bloques',
+    pattern: 'gospel',
     about: 'Cuatro acordes (I–V–vi–IV) en Do mayor, dos por compás. El estribillo usa los mismos acordes en otro orden. Ideal para aprender a acompañar.',
     tips: ['Mueve la mano derecha lo mínimo: C → G/B → Am → F se tocan casi sin desplazarte (usa inversiones).', 'La mano izquierda puede bajar por grados: Do – Si – La – Sol – Fa.', 'Toca primero solo en los tiempos 1 y 3; luego en los cuatro tiempos.'],
-    versionNote: 'Cifrado básico de la estrofa y el estribillo, sin los adornos del final de la introducción ni el paso F – C/E – Dm – C de algunas transcripciones.',
+    versionNote: 'Arreglo de estudio con los acordes de la estrofa y el estribillo, al estilo de una balada de piano: no es la parte exacta que toca Paul McCartney en el disco (no se incluyen sus adornos de la introducción ni el paso F – C/E – Dm – C). Para tocarlo tal cual suena, sácalo de la grabación.',
     sources: ['Pianote: «How to play Let It Be»', 'Apuntes del curso «The Beatles» del MIT (introducción de 4 compases, 2 acordes por compás)', 'Ultimate Guitar y Justin Guitar'],
     videos: [v('QDYfEBY9NM4', 'Let It Be (Remastered 2009)', 'The Beatles - Topic')],
   },

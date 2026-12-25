@@ -65,6 +65,33 @@ export function pianoPart(evts: ChordEvent[], voicings: PianoVoicing[], pattern:
       const up = [...v.rh, (v.rh[0] ?? 60) + 12];
       const seq = [...up, ...up.slice(1, -1).reverse()];
       for (let p = 0, k = 0; p < len; p += 0.5, k++) add(at(p), 0.9, [seq[k % seq.length]], 'rh');
+    } else if (pattern === 'gospel') {
+      // octavas en la izquierda y un bajo que camina hacia la fundamental del acorde siguiente
+      const r = v.lh[0] ?? 48;
+      const lo = r - 12 >= 31 ? r - 12 : r;
+      const oct = [lo, lo + 12];
+      const nextRoot = evts[i + 1] ? pc(evts[i + 1].chord.root) : pc(e.chord.root);
+      const walk = (() => {
+        if (nextRoot === lo % 12) return lo + 7;
+        // la fundamental siguiente más cercana y una nota de paso hacia ella (por grado o cromática)
+        const cand = [lo - 12, lo, lo + 12].map((o) => o - (o % 12) + nextRoot).sort((a, b) => Math.abs(a - lo) - Math.abs(b - lo))[0];
+        const gap = Math.abs(cand - lo);
+        const step = gap >= 4 ? 2 : 1;
+        return cand >= lo ? cand - step : cand + step;
+      })();
+      // sus4 → 3 en los acordes mayores: la 3ª sube medio tono (un tono si es 3ª menor no se toca)
+      const third = (pc(e.chord.root) + 4) % 12;
+      const sus = e.chord.quality.id === 'maj' ? v.rh.map((m) => (m % 12 === third ? m + 1 : m)) : v.rh;
+      if (len >= 4) {
+        add(at(0), 1.4, oct, 'lh'); add(at(1.5), 0.45, [lo + 12], 'lh'); add(at(2), 0.9, [lo + 7], 'lh'); add(at(3), 0.45, [lo + 12], 'lh'); add(at(3.5), 0.45, [walk], 'lh');
+        add(at(0), 1.4, v.rh, 'rh'); add(at(1.5), 0.45, v.rh, 'rh'); add(at(2), 0.45, sus, 'rh'); add(at(2.5), 0.45, v.rh, 'rh'); add(at(3), 0.45, v.rh, 'rh'); add(at(3.5), 0.45, v.rh, 'rh');
+      } else if (len >= 2) {
+        add(at(0), 0.95, oct, 'lh'); add(at(1), 0.45, [lo + 12], 'lh'); add(at(len - 0.5), 0.45, [walk], 'lh');
+        add(at(0), 0.9, sus, 'rh'); add(at(0.5), 0.45, v.rh, 'rh'); add(at(1), 0.45, v.rh, 'rh'); add(at(1.5), 0.45, v.rh, 'rh');
+        if (len >= 3) add(at(2), 0.9, v.rh, 'rh');
+      } else {
+        add(at(0), len * 0.95, oct, 'lh'); add(at(0), len * 0.9, v.rh, 'rh');
+      }
     } else if (pattern === 'pop8') {
       for (let p = 0; p < len; p += 2) add(at(p), Math.min(2, len - p) * 0.9, v.lh, 'lh');
       for (let p = 0; p < len; p += 0.5) add(at(p), 0.4, v.rh, 'rh');

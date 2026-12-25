@@ -1,6 +1,7 @@
 // Partitura con compases: cifrado encima, figuras rítmicas (corcheas unidas, negras, blancas, puntillos),
 // silencios, alteraciones según la regla del compás y notas coloreadas según su función armónica.
 import { useEffect, useRef, useState } from 'react';
+import { BeatRange, beatAtX, selectionGrid, snapRange } from './selection';
 import { NoteRole } from '../theory/line';
 import { Pitch } from '../theory/notes';
 
@@ -22,6 +23,12 @@ interface Props {
   onNoteClick?: (i: number) => void;
   firstBarNumber?: number;
   showLabels?: boolean;
+  /** tramo seleccionado (en tiempos) */
+  selection?: BeatRange | null;
+  /** si se da, arrastrar sobre la partitura selecciona un tramo (para repetirlo en bucle) */
+  onSelect?: (r: BeatRange | null) => void;
+  /** clic en una nota con Mayús: extender la selección hasta ella */
+  onNoteShiftClick?: (i: number) => void;
 }
 
 const LINE = 9;
@@ -51,8 +58,61 @@ function useWidth() {
   return [ref, w] as const;
 }
 
-export function TimeStaff({ notes: notesIn, chords, totalBeats, active, highlight, onNoteClick, firstBarNumber = 1, showLabels = true }: Props) {
+export function TimeStaff({ notes: notesIn, chords, totalBeats, active, highlight, onNoteClick, firstBarNumber = 1, showLabels = true, selection, onSelect, onNoteShiftClick }: Props) {
   const [ref, width] = useWidth();
+  // ----- selección arrastrando: se calcula el tiempo bajo el puntero en la línea donde está
+  const [dragSel, setDragSel] = useState<BeatRange | null>(null);
+  const drag = useRef<{ id: number; x: number; y: number; beat: number; moved: boolean } | null>(null);
+  const justDragged = useRef(false);
+  const grid = selectionGrid(notesIn);
+  const beatAt = (cx: number, cy: number): number | null => {
+    const svgs = [...(ref.current?.querySelectorAll<SVGSVGElement>('svg.tstaff-svg') ?? [])];
+    if (!svgs.length) return null;
+    const pick = svgs.find((s) => { const r = s.getBoundingClientRect(); return cy >= r.top && cy <= r.bottom; })
+      ?? svgs.reduce((a, s) => { const r = s.getBoundingClientRect(); const ra = a.getBoundingClientRect(); return Math.abs(cy - (r.top + r.bottom) / 2) < Math.abs(cy - (ra.top + ra.bottom) / 2) ? s : a; });
+    const r = pick.getBoundingClientRect();
+    const d = pick.dataset;
+    const W = Number(d.w);
+    return beatAtX(((cx - r.left) / Math.max(1, r.width)) * W, { fromBar: Number(d.from), bars: Number(d.bars), left: 34, barW: Number(d.barw), beatW: Number(d.beatw), pad: 14 });
+  };
+  const handlers = onSelect ? {
+    onPointerDown: (e: React.PointerEvent) => {
+      if (e.button !== 0) return;
+      const b = beatAt(e.clientX, e.clientY);
+      if (b === null) return;
+      drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, beat: b, moved: false };
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      const d = drag.current;
+      if (!d || d.id !== e.pointerId) return;
+      if (!d.moved) {
+        if (Math.abs(e.clientX - d.x) < 8) return;
+        // un arrastre vertical en el celular es para desplazar la página, no para seleccionar
+        if (e.pointerType === 'touch' && Math.abs(e.clientY - d.y) > Math.abs(e.clientX - d.x)) { drag.current = null; return; }
+        d.moved = true;
+        try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* sin captura */ }
+      }
+      const b = beatAt(e.clientX, e.clientY);
+      if (b !== null) setDragSel(snapRange(d.beat, b, grid, totalBeats));
+    },
+    onPointerUp: (e: React.PointerEvent) => {
+      const d = drag.current;
+      drag.current = null;
+      if (!d || !d.moved) return;
+      const b = beatAt(e.clientX, e.clientY) ?? d.beat;
+      setDragSel(null);
+      justDragged.current = true;
+      setTimeout(() => { justDragged.current = false; }, 0);
+      onSelect(snapRange(d.beat, b, grid, totalBeats));
+    },
+    onPointerCancel: () => { drag.current = null; setDragSel(null); },
+  } : {};
+  const sel = dragSel ?? selection ?? null;
+  const noteClick = (i: number, e: React.MouseEvent) => {
+    if (justDragged.current) return;
+    if (e.shiftKey && onNoteShiftClick) { onNoteShiftClick(i); return; }
+    onNoteClick?.(i);
+  };
   // notas muy agudas o graves se muestran con 8va / 8vb (convención estándar) para evitar líneas adicionales
   const rawSteps = notesIn.map((n) => stepOf(n.pitch)).sort((a, b) => a - b);
   const med = rawSteps.length ? rawSteps[Math.floor(rawSteps.length / 2)] : 4;
@@ -70,7 +130,7 @@ export function TimeStaff({ notes: notesIn, chords, totalBeats, active, highligh
   const lines: number[] = [];
   for (let b = 0; b < bars; b += perLine) lines.push(b);
   return (
-    <div className="tstaff" ref={ref}>
+    <div className={`tstaff ${onSelect ? "selectable" : ""}`} ref={ref} {...handlers}>
       {lines.map((fromBar) => {
         const nb = Math.min(perLine, bars - fromBar);
         const left = 34;
@@ -128,8 +188,17 @@ export function TimeStaff({ notes: notesIn, chords, totalBeats, active, highligh
           }
         }
         return (
-          <svg key={fromBar} viewBox={`0 0 ${W} ${height}`} className="tstaff-svg" style={{ width: `${(W / (34 + perLine * (BEAT_W * 4 + 14) + 6)) * 100}%` }} role="img" aria-label={`Compases ${fromBar + firstBarNumber}–${fromBar + nb - 1 + firstBarNumber}`}>
+          <svg key={fromBar} data-from={fromBar} data-bars={nb} data-w={W} data-barw={barW} data-beatw={BEAT_W} viewBox={`0 0 ${W} ${height}`} className="tstaff-svg" style={{ width: `${(W / (34 + perLine * (BEAT_W * 4 + 14) + 6)) * 100}%` }} role="img" aria-label={`Compases ${fromBar + firstBarNumber}–${fromBar + nb - 1 + firstBarNumber}`}>
             {highlight && highlight[1] > fromBar * 4 && highlight[0] < (fromBar + nb) * 4 && <rect x={xOf(Math.max(highlight[0], fromBar * 4)) - 8} y={top - 22} width={Math.max(0, xOf(Math.min(highlight[1], (fromBar + nb) * 4) - 0.001) - xOf(Math.max(highlight[0], fromBar * 4)) + 20)} height={height - top + 14} className="ts-hl" />}
+            {sel && sel[1] > fromBar * 4 && sel[0] < (fromBar + nb) * 4 && (() => {
+              const a = Math.max(sel[0], fromBar * 4);
+              const b = Math.min(sel[1], (fromBar + nb) * 4);
+              const xa = xOf(a) - 4;
+              const xb = b >= (fromBar + nb) * 4 - 1e-9 ? x0(fromBar + nb) - 2 : xOf(b) - 4;
+              return <g className="ts-sel"><rect x={xa} y={top - 24} width={Math.max(6, xb - xa)} height={height - top + 18} />
+                {sel[0] >= fromBar * 4 && <line x1={xa} x2={xa} y1={top - 24} y2={height - 6} className="ts-sel-edge" />}
+                {sel[1] <= (fromBar + nb) * 4 && <line x1={xa + Math.max(6, xb - xa)} x2={xa + Math.max(6, xb - xa)} y1={top - 24} y2={height - 6} className="ts-sel-edge" />}</g>;
+            })()}
             {[0, 1, 2, 3, 4].map((i) => <line key={i} x1={4} x2={W - 4} y1={top + i * LINE} y2={top + i * LINE} className="staff-line" />)}
             <text x={4} y={bottomY + 7} className="clef small">𝄞</text>
             {oct !== 0 && <text x={6} y={oct < 0 ? top - 16 : bottomY + 26} className="ottava">{oct < 0 ? '8va' : '8vb'}</text>}
@@ -154,8 +223,9 @@ export function TimeStaff({ notes: notesIn, chords, totalBeats, active, highligh
               const flags = n.dur <= 0.25 + 1e-6 ? 2 : n.dur <= 0.5 + 1e-6 ? 1 : 0;
               const dotted = Math.abs(n.dur - 1.5) < 1e-6 || Math.abs(n.dur - 3) < 1e-6 || Math.abs(n.dur - 0.75) < 1e-6;
               const isActive = active === i;
+              const inSel = !!sel && n.start >= sel[0] - 1e-9 && n.start < sel[1] - 1e-9;
               return (
-                <g key={i} className={`ts-note ${isActive ? 'active' : ''}`} onClick={() => onNoteClick?.(i)}>
+                <g key={i} className={`ts-note ${isActive ? 'active' : ''} ${inSel ? 'in-sel' : ''}`} onClick={(e) => noteClick(i, e)}>
                   <rect x={cx - 10} y={top - 10} width={20} height={height - top} fill="transparent" />
                   {ledgers.map((l) => <line key={l} x1={cx - 9} x2={cx + 9} y1={yOf(l)} y2={yOf(l)} className="staff-line" />)}
                   {accShown.has(i) && <text x={cx - 14} y={cy + 4.5} className="acc">{accShown.get(i)}</text>}

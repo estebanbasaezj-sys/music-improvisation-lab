@@ -7,6 +7,7 @@ import { Fretboard, Mark } from '../instruments/Fretboard';
 import { Staff } from '../instruments/Staff';
 import { Tone, cancelScheduled, click, drumsLoaded, ensureAudio, playSequence, stopSequence, triggerDrum, triggerNotes, swingBeat, waitSamples } from '../audio/engine';
 import { voiceFor } from '../components/common';
+import { StaffLoop } from '../components/StaffLoop';
 import { pitchFromMidi } from '../theory/notes';
 
 export interface Verdict { correct: boolean; detail: string; measured: boolean; skipped?: boolean }
@@ -134,7 +135,10 @@ export function ItemView({ item, ctx, onVerdict, locked }: { item: Item; ctx: Ge
       {item.sub && <p className="item-sub">{item.sub}</p>}
       {item.audio && <button className="btn audio-btn" onClick={play}>🔊 {timeline ? 'Escuchar otra vez' : 'Escuchar'}</button>}
       {timeline && <RhythmCounter tl={timeline} />}
-      {item.staff && (item.staff.perLine && item.staff.pitches.length > item.staff.perLine + 1
+      {item.staff && (item.audio && item.audio.voice === 'inst' && item.staff.pitches.length > 1 && item.audio.seq.length === item.staff.pitches.length
+        // rutinas para tocar: se puede elegir un tramo de la partitura y repetirlo en bucle
+        ? <div className={`item-staff ${item.staff.perLine ? 'wide' : ''}`}><StaffLoop pitches={item.staff.pitches} durations={item.staff.durations} perLine={item.staff.perLine} events={item.audio.seq} voice={voiceFor(ctx.instrument)} bpm={item.audio.bpm} fit={!!item.staff.perLine} /></div>
+        : item.staff.perLine && item.staff.pitches.length > item.staff.perLine + 1
         ? <div className="item-staff wide">{chunks(item.staff.pitches, item.staff.perLine).map((ps, i) => <Staff key={i} pitches={ps} fit />)}</div>
         : <div className="item-staff"><Staff pitches={item.staff.pitches} durations={item.staff.durations} /></div>)}
       {item.rhythm && a.type !== 'rhythm' && <RhythmStaff pattern={item.rhythm} />}

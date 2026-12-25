@@ -1,7 +1,7 @@
 // Reproductor de líneas explicadas: partitura con cifrado y colores por función, barra de práctica común
 // (Escuchar ejemplo · Tocar con la base · Detener · Tempo · Repetir fragmento), explicación por frase,
 // «repite después de mí» y guardado en el vocabulario.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { BackingPlayer, BackingStyle, STYLE_LABEL } from '../audio/backing';
 import { playSequence, stopSequence, triggerNotes, ensureAudio } from '../audio/engine';
 import { TimeStaff, ROLE_COLOR } from '../instruments/TimeStaff';
@@ -14,6 +14,7 @@ import { useOnStopAll } from './Mixer';
 import { useNames, useTransposer, voiceFor } from './common';
 import { Fragment, PlayMode, PracticeBar, Turn, parseFrag } from '../practice/PracticeBar';
 import { useSpot } from '../practice/spot';
+import { BeatRange, notesInRange, rangeLabel, wholeBeats } from '../instruments/selection';
 
 export interface PlayerPhrase { start: number; end: number; title: string; text: string }
 
@@ -34,12 +35,23 @@ interface Props {
   scales?: (ChosenScale | undefined)[];
   /** selector de tonalidad, para los controles secundarios */
   keyControl?: React.ReactNode;
+  /** número del primer compás (cuando la línea es un trozo de algo más largo) */
+  firstBarNumber?: number;
+  /** avisa cuando cambia el tramo seleccionado en la partitura */
+  onPick?: (r: BeatRange | null) => void;
+  /** botones extra para el tramo seleccionado (p. ej. repetirlo en la grabación) */
+  pickExtra?: (r: BeatRange) => ReactNode;
+  /** nota que se ilumina desde fuera (p. ej. siguiendo una grabación) */
+  follow?: number | null;
+  /** herramientas para la nota elegida (p. ej. corregirla) */
+  noteTools?: (i: number) => ReactNode;
 }
 
-type Mode = 'stop' | 'full' | 'line' | 'call' | 'you';
-const PLAY_MODE: Record<Mode, PlayMode> = { stop: null, full: 'example', you: 'base', line: 'line', call: 'call' };
+type Mode = 'stop' | 'full' | 'line' | 'call' | 'you' | 'loopLine' | 'loopFull' | 'loopYou';
+const PLAY_MODE: Record<Mode, PlayMode> = { stop: null, full: 'example', you: 'base', line: 'line', call: 'call', loopLine: 'line', loopFull: 'example', loopYou: 'base' };
+const LOOPS = new Set<Mode>(['loopLine', 'loopFull', 'loopYou']);
 
-export function SoloPlayer({ events, notes, keyRoot, blues, style: style0, bpm: bpm0, phrases = [], title, summary, source, guidedRepeat, hideSave, scales, keyControl }: Props) {
+export function SoloPlayer({ events, notes, keyRoot, blues, style: style0, bpm: bpm0, phrases = [], title, summary, source, guidedRepeat, hideSave, scales, keyControl, firstBarNumber = 1, onPick, pickExtra, follow, noteTools }: Props) {
   const t = useTransposer();
   const names = useNames();
   const spot = useSpot();
@@ -78,6 +90,9 @@ export function SoloPlayer({ events, notes, keyRoot, blues, style: style0, bpm: 
   const [saved, setSaved] = useState<Record<string, boolean>>({});
   const [status, setStatus] = useState<{ turn: Turn; bar: number | null; ci: number; count: number | null; evs: ChordEvent[] } | null>(null);
   const [beats, setBeats] = useState(0);
+  // tramo elegido en la partitura (arrastrando, o «empieza / termina aquí» desde una nota)
+  const [pick, setPickState] = useState<BeatRange | null>(null);
+  const setPick = (r: BeatRange | null) => { setPickState(r); onPick?.(r); };
   const player = useRef<BackingPlayer | null>(null);
   const first = useRef(true);
   useEffect(() => {
@@ -102,23 +117,26 @@ export function SoloPlayer({ events, notes, keyRoot, blues, style: style0, bpm: 
   useOnStopAll(reset);
 
   const name = title ?? 'Frase';
-  const MODE_LABEL: Record<string, string> = { full: 'escuchar ejemplo', you: 'tocar con la base', call: 'repite después de mí', line: 'solo la melodía' };
+  const MODE_LABEL: Record<string, string> = { full: 'escuchar ejemplo', you: 'tocar con la base', call: 'repite después de mí', line: 'solo la melodía', loopLine: 'bucle de la selección', loopFull: 'bucle de la selección con la base', loopYou: 'bucle: tu turno sobre la base' };
   const startBacking = async (evs: ChordEvent[], melody: LineNote[], indexMap: number[], m: Mode, offsetBars: number, callLen = 0) => {
+    const baseOnly = m === 'you' || m === 'loopYou';
     stopAll();
     spot?.started();
     setBeats(0);
-    setStatus({ turn: m === 'you' ? 'tu' : 'escucha', bar: null, ci: 0, count: 1, evs });
+    setStatus({ turn: baseOnly ? 'tu' : 'escucha', bar: null, ci: 0, count: m === 'loopLine' ? null : 1, evs });
     const p = new BackingPlayer({
       label: `${name} · ${MODE_LABEL[m]}`,
-      style, bpm, countIn: true, metronome: false, mute: { piano: t.instrument === 'piano' && m === 'you', guitar: t.instrument === 'guitar' && m === 'you' },
-      melodyVoice, melodyOn: m !== 'you', onStop: reset, onMelodyNote: (i) => setActive(indexMap[i] ?? null),
+      style, bpm, countIn: m !== 'loopLine', metronome: false,
+      // en el bucle de la melodía sola no suena la banda
+      mute: m === 'loopLine' ? { piano: true, guitar: true, bass: true, drums: true } : { piano: t.instrument === 'piano' && baseOnly, guitar: t.instrument === 'guitar' && baseOnly },
+      melodyVoice, melodyOn: !baseOnly, onStop: reset, onMelodyNote: (i) => setActive(indexMap[i] ?? null),
       onChord: (i) => setStatus((s) => (s ? { ...s, ci: i } : s)),
       onBeat: (b) => {
         if (b < 0) { setStatus((s) => (s ? { ...s, count: b + 5 } : s)); return; }
-        if (m === 'you') setBeats((x) => x + 1);
-        const turn: Turn = m === 'call' ? (b < callLen ? 'escucha' : 'tu') : m === 'you' ? 'tu' : 'escucha';
+        if (baseOnly) setBeats((x) => x + 1);
+        const turn: Turn = m === 'call' ? (b < callLen ? 'escucha' : 'tu') : baseOnly ? 'tu' : 'escucha';
         const barIn = Math.floor(b / 4);
-        const bar = offsetBars + (m === 'call' ? barIn % Math.max(1, callLen / 4) : barIn) + 1;
+        const bar = m === 'call' ? offsetBars + (barIn % Math.max(1, callLen / 4)) + 1 : Math.floor(offsetBars + b / 4 + 1e-9) + 1;
         setStatus((s) => (s ? { ...s, count: null, turn, bar } : s));
         if (m === 'call') setCallInfo((c) => (c ? { ...c, turn } : c));
       },
@@ -132,6 +150,17 @@ export function SoloPlayer({ events, notes, keyRoot, blues, style: style0, bpm: 
     const mel = m === 'you' ? [] : range ? sliceLine(sorted, from, to) : sorted;
     const idx = m === 'you' ? [] : sorted.map((n, i) => ({ n, i })).filter(({ n }) => n.start >= from - 1e-9 && n.start < to - 1e-9).map(({ i }) => i);
     return startBacking(evs, mel, idx, m, from / 4);
+  };
+  /** Repite en bucle solo el tramo elegido en la partitura. */
+  const loopPick = (m: 'loopLine' | 'loopFull' | 'loopYou') => {
+    if (!pick) return;
+    // con la base, el tramo se extiende a tiempos enteros (la banda va por pulsos)
+    const [a, b] = m === 'loopLine' ? pick : wholeBeats(pick);
+    const evs = sliceEvents(events, a, Math.min(total, b));
+    if (!evs.length) return;
+    const mel = m === 'loopYou' ? [] : sliceLine(sorted, a, b);
+    const idx = m === 'loopYou' ? [] : notesInRange(sorted, [a, b]);
+    return startBacking(evs, mel, idx, m, a / 4);
   };
   const playFull = () => fragPlay('full');
   const playYou = () => fragPlay('you');
@@ -174,6 +203,20 @@ export function SoloPlayer({ events, notes, keyRoot, blues, style: style0, bpm: 
     await ensureAudio();
     triggerNotes(melodyVoice, [sorted[i].midi], 0.6);
   };
+  const pickFromNote = (i: number, edge: 'start' | 'end') => {
+    const n = an[i];
+    if (!n) return;
+    const end = n.start + n.dur;
+    if (edge === 'start') setPick([n.start, pick && pick[1] > n.start ? pick[1] : end]);
+    else setPick([pick && pick[0] < end ? pick[0] : n.start, end]);
+  };
+  const extendTo = (i: number) => {
+    const n = an[i];
+    if (!n) return;
+    const anchor = sel !== null && an[sel] ? an[sel] : n;
+    setPick([Math.min(anchor.start, n.start), Math.max(anchor.start + anchor.dur, n.start + n.dur)]);
+    setSel(i);
+  };
   const changeFrag = (id: string) => {
     stopAll();
     setFragState(id);
@@ -182,7 +225,8 @@ export function SoloPlayer({ events, notes, keyRoot, blues, style: style0, bpm: 
 
   const staffNotes = an.map((a) => ({ pitch: t.pitch(a.pitch), start: a.start, dur: a.dur, role: a.role, label: labelMode === 'degree' ? (a.role === 'approach' ? '→' : a.degree) : names(t.pitch(a.pitch)) }));
   const staffChords = events.map((e, i) => ({ start: starts[i], beats: e.beats, symbol: t.chordName(e.chord) }));
-  const hl = callInfo ? sectionOf(phrases[callInfo.phrase]) : range ? ([from, to] as const) : null;
+  const hl = callInfo ? sectionOf(phrases[callInfo.phrase]) : LOOPS.has(mode) || pick ? null : range ? ([from, to] as const) : null;
+  const pickCount = pick ? notesInRange(sorted, pick).length : 0;
   const roles = Array.from(new Set(an.map((a) => a.role))) as NoteRole[];
   const selected: AnnotatedNote | null = sel !== null ? an[sel] : null;
   const gi = Math.min(guided, phrases.length - 1);
@@ -229,10 +273,31 @@ export function SoloPlayer({ events, notes, keyRoot, blues, style: style0, bpm: 
         <div className={`turn ${callInfo.turn}`}>{callInfo.turn === 'escucha' ? `🎧 Escucha la frase ${callInfo.phrase + 1}…` : '🎷 ¡Tu turno! Repítela sobre los mismos acordes'}</div>
       )}
       <div className="legend roles" aria-label="Colores de la partitura">{roles.map((r) => <span key={r}><i style={{ background: ROLE_COLOR[r] }} />{ROLE_LABEL[r]}</span>)}</div>
-      <TimeStaff notes={staffNotes} chords={staffChords} totalBeats={total} active={active} onNoteClick={clickNote} highlight={hl ? [hl[0], hl[1]] : null} />
+      {pick ? (
+        <div className="sel-bar" role="group" aria-label="Tramo seleccionado">
+          <span className="sel-what">✂️ Selección: {rangeLabel(pick, firstBarNumber)} · {pickCount} nota{pickCount === 1 ? '' : 's'}</span>
+          <button className={`btn sm ${mode === 'loopLine' ? 'primary' : ''}`} onClick={() => loopPick('loopLine')} disabled={!pickCount}>🔁 Repetir la melodía</button>
+          <button className={`btn sm ${mode === 'loopFull' ? 'primary' : ''}`} onClick={() => loopPick('loopFull')}>🔁 Con la base</button>
+          <button className={`btn sm ${mode === 'loopYou' ? 'primary' : ''}`} onClick={() => loopPick('loopYou')}>🔁 Solo la base (tócalo tú)</button>
+          {pickExtra?.(pick)}
+          {LOOPS.has(mode) && <button className="btn sm stop" onClick={stopAll}>■ Parar</button>}
+          <button className="btn sm" onClick={() => { if (LOOPS.has(mode)) stopAll(); setPick(null); }} aria-label="Quitar la selección">✕</button>
+        </div>
+      ) : (
+        <p className="muted small sel-hint">✂️ <b>Arrastra sobre la partitura</b> para elegir un tramo y repetirlo en bucle (o toca una nota y usa «Empieza aquí» / «Termina aquí»; con Mayús + clic extiendes la selección).</p>
+      )}
+      <TimeStaff notes={staffNotes} chords={staffChords} totalBeats={total} active={follow ?? active} onNoteClick={clickNote} highlight={hl ? [hl[0], hl[1]] : null}
+        firstBarNumber={firstBarNumber} selection={pick} onSelect={(r) => { if (LOOPS.has(mode)) stopAll(); setPick(r); }} onNoteShiftClick={extendTo} />
       <p className="muted small">Bajo cada nota: {labelMode === 'degree' ? 'su función respecto al acorde que suena' : 'su nombre'}{t.isSax ? ` (${t.label})` : t.instrument === 'guitar' ? ' (la guitarra se escribe una octava más aguda de lo que suena)' : ''}. Toca una nota para oírla y ver la explicación.</p>
       {selected && (
-        <p className="note-info"><b>{names(t.pitch(selected.pitch))}</b>{t.isSax && ` (concierto ${noteName(selected.pitch, true)})`} — compás {Math.floor(selected.start / 4) + 1}, {beatText(selected.start)}: {selected.label}.</p>
+        <div className="note-info">
+          <p><b>{names(t.pitch(selected.pitch))}</b>{t.isSax && ` (concierto ${noteName(selected.pitch, true)})`} — compás {Math.floor(selected.start / 4) + firstBarNumber}, {beatText(selected.start)}: {selected.label}.</p>
+          <div className="row gap wrap">
+            <button className="btn sm" onClick={() => pickFromNote(sel!, 'start')}>⟦ Empieza aquí</button>
+            <button className="btn sm" onClick={() => pickFromNote(sel!, 'end')}>Termina aquí ⟧</button>
+            {noteTools?.(sel!)}
+          </div>
+        </div>
       )}
       {guidedRepeat && phrases.length > 0 ? (
         <div className="guided">

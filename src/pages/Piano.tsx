@@ -26,13 +26,15 @@ import { SpotProvider, useInitialParams, useSpot } from '../practice/spot';
 import { replaceParams } from '../router';
 import { addEvidence, addXp, logPractice, useAppState } from '../progress/store';
 import { trackFeature } from '../telemetry/telemetry';
+import { SongStudio } from './piano/SongStudio';
 
-type Tab = 'teclado' | 'acordes' | 'temas' | 'sacar';
+type Tab = 'teclado' | 'acordes' | 'temas' | 'tema' | 'sacar';
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'teclado', label: 'Mi teclado', icon: '🎹' },
   { id: 'acordes', label: 'Acordes', icon: '🧱' },
   { id: 'temas', label: 'Temas: jazz y pop', icon: '🎶' },
-  { id: 'sacar', label: 'Acordes de un video', icon: '🎬' },
+  { id: 'tema', label: 'Sacar un tema', icon: '🎧' },
+  { id: 'sacar', label: 'Acordes en vivo', icon: '🎬' },
 ];
 const ASCII = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 const suffix = (q: string) => (q === 'maj' ? '' : q);
@@ -59,7 +61,7 @@ export function PianoPage() {
 function PianoBody() {
   const params = useInitialParams();
   const [tab, setTabState] = useState<Tab>(() => (TABS.find((t) => t.id === params.get('tab'))?.id ?? 'teclado') as Tab);
-  const setTab = (t: Tab) => { setTabState(t); replaceParams({ tab: t === 'teclado' ? null : t, tema: null, prog: null, frag: null, bpm: null, bpmBase: null, tono: null, patron: null, manos: null, voicing: null }); };
+  const setTab = (t: Tab) => { setTabState(t); replaceParams({ tab: t === 'teclado' ? null : t, yt: null, tema: null, prog: null, frag: null, bpm: null, bpmBase: null, tono: null, patron: null, manos: null, voicing: null }); };
   const m = useMidi();
   useEffect(() => { trackFeature('piano', { tab }); }, [tab]);
   return (
@@ -75,6 +77,7 @@ function PianoBody() {
       {tab === 'teclado' && <MyKeyboard />}
       {tab === 'acordes' && <ChordTrainer />}
       {tab === 'temas' && <TunesPractice />}
+      {tab === 'tema' && <SongStudio initialUrl={params.get('yt') ? `https://www.youtube.com/watch?v=${params.get('yt')}` : undefined} />}
       {tab === 'sacar' && <ChordFinder />}
     </div>
   );
@@ -303,7 +306,7 @@ function customTune(prog: string): TuneLike | null {
   const syms = prog.split(/[\s|,]+/).filter(Boolean).filter((s) => { try { parseChord(s); return true; } catch { return false; } }).slice(0, 32);
   if (!syms.length) return null;
   const first = parseChord(syms[0]);
-  return { id: 'mio', title: 'Tu progresión', subtitle: 'Acordes sacados de un video o escritos por ti', key: noteName(first.root) + (first.quality.id.startsWith('m') && !first.quality.id.startsWith('maj') ? 'm' : ''), style: 'pop', practiceTempo: 90, chart: syms.join(' | ') + ' |', sections: [], pattern: 'bloques', jazz: false, about: 'Un acorde por compás. Corrige los acordes en «Acordes de un video» si la detección se equivocó.', tips: ['Empieza en «Modo espera»: avanza solo cuando tocas cada acorde.', 'Luego pon «Tocar con la base» a un tempo lento.'], videos: [] };
+  return { id: 'mio', title: 'Tu progresión', subtitle: 'Acordes sacados de un video o escritos por ti', key: noteName(first.root) + (first.quality.id.startsWith('m') && !first.quality.id.startsWith('maj') ? 'm' : ''), style: 'pop', practiceTempo: 90, chart: syms.join(' | ') + ' |', sections: [], pattern: 'bloques', jazz: false, about: 'Un acorde por compás. Corrige los acordes en «Acordes en vivo» si la detección se equivocó.', tips: ['Empieza en «Modo espera»: avanza solo cuando tocas cada acorde.', 'Luego pon «Tocar con la base» a un tempo lento.'], videos: [] };
 }
 
 interface WaitState { i: number; t0: number; wrong: number; done?: boolean }
@@ -481,6 +484,12 @@ function TuneView({ tune, onBack, midi: ms, names, cname }: { tune: TuneLike; on
         <p>{tune.about}</p>
       </header>
       {tune.versionNote && <p className="warn small">ℹ {tune.versionNote}</p>}
+      {!tune.jazz && tune.id !== 'mio' && (
+        <div className="card hint-card">
+          <p className="small"><b>¿Lo quieres tal cual suena en el disco?</b> Esta es una base para practicar los acordes. En «Sacar un tema» la app escucha la grabación y escribe cada nota del piano, con las dos manos, para que la estudies lento, por tramos y con tu teclado.</p>
+          <a className="btn sm primary" href={`#/piano?tab=tema${tune.videos[0] ? `&yt=${tune.videos[0].id}` : ''}`}>🎧 Sacarlo de la grabación</a>
+        </div>
+      )}
       {tune.videos.length > 0 && (
         <details className="card ref-video">
           <summary><b>🎧 Grabación de referencia</b> <span className="small muted">(video oficial; la app no descarga audio)</span></summary>

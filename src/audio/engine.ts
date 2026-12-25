@@ -393,12 +393,15 @@ export function registerActivity(id: string, stop: () => void, label?: string) {
   if (prev && prev !== stop) { try { prev(); } catch { /* ya parado */ } }
   const isVideo = id.startsWith('yt-');
   for (const [k, f] of [...activity]) {
-    if (k.startsWith('yt-') !== isVideo) { activity.delete(k); activityLabel.delete(k); try { f(); } catch { /* ya parado */ } }
+    if (k.startsWith('yt-') !== isVideo || clashes(id, k)) { activity.delete(k); activityLabel.delete(k); try { f(); } catch { /* ya parado */ } }
   }
   activity.set(id, stop);
   activityLabel.set(id, label ?? DEFAULT_LABEL[id] ?? 'Audio');
   notifyActivity();
 }
+/** Una grabación cargada (estudio, sacar un tema) no suena a la vez que la base o una frase de la app. */
+const RECORDING_IDS = new Set(['studio', 'song']);
+const clashes = (a: string, b: string) => a !== b && (RECORDING_IDS.has(a) ? b === 'transport' || b === 'seq' || RECORDING_IDS.has(b) : RECORDING_IDS.has(b) && (a === 'transport' || a === 'seq'));
 export function setActivityLabel(id: string, label: string) {
   if (activity.has(id)) { activityLabel.set(id, label); notifyActivity(); }
 }
@@ -466,34 +469,57 @@ export function sixteenthBeats(starts: number[]): Set<number> {
   return out;
 }
 
-/** Reproduce una secuencia de notas fuera del transporte (escalas, arpegios, frases). */
+/**
+ * Reproduce una secuencia de notas fuera del transporte (escalas, arpegios, frases). Con `loop` la repite
+ * sin pausa hasta que se detenga; `loopBeats` es el largo de cada vuelta (por defecto, hasta la última nota).
+ */
 export async function playSequence(
   voice: Voice,
   events: NoteEvent[],
   bpm: number,
-  opts: { swing?: boolean; onNote?: (index: number) => void; onEnd?: () => void; label?: string } = {}
+  opts: { swing?: boolean; onNote?: (index: number) => void; onEnd?: () => void; label?: string; loop?: boolean; loopBeats?: number; onLoop?: (lap: number) => void } = {}
 ) {
   await ensureAudio();
   stopSequence();
   registerActivity('seq', () => { stopSequence(); opts.onEnd?.(); }, opts.label);
   const spb = 60 / bpm;
-  const t0 = Tone.now() + 0.08;
   const r = swingRatio(bpm);
   const straight = sixteenthBeats(events.map((e) => e.start));
   const sw = (b: number) => (opts.swing && !straight.has(Math.floor(b + 1e-9)) ? swingBeat(b, r) : b);
-  let end = 0;
-  events.forEach((e, idx) => {
-    const start = sw(e.start);
-    const stop = sw(e.start + e.dur);
-    const ms = Array.isArray(e.midi) ? e.midi : [e.midi];
-    const dur = Math.max(0.06, (stop - start) * spb * (voice === 'sax' ? 0.95 : 1));
-    // acento natural: notas a contratiempo un poco más fuertes en swing (como un saxofonista)
-    const vel = opts.swing && Math.abs(e.start % 1 - 0.5) < 1e-6 ? 0.85 : 0.75;
-    triggerNotes(voice, ms, dur, t0 + start * spb, vel, 'melody');
-    end = Math.max(end, stop);
-    if (opts.onNote) seqTimers.push(window.setTimeout(() => opts.onNote!(idx), (start * spb + 0.08) * 1000));
-  });
-  seqEndTimer = window.setTimeout(() => { seqEndTimer = null; endActivity('seq'); opts.onEnd?.(); }, (end * spb + 0.3) * 1000);
+  const schedule = (t0: number) => {
+    let end = 0;
+    events.forEach((e, idx) => {
+      const start = sw(e.start);
+      const stop = sw(e.start + e.dur);
+      const ms = Array.isArray(e.midi) ? e.midi : [e.midi];
+      const dur = Math.max(0.06, (stop - start) * spb * (voice === 'sax' ? 0.95 : 1));
+      // acento natural: notas a contratiempo un poco más fuertes en swing (como un saxofonista)
+      const vel = opts.swing && Math.abs(e.start % 1 - 0.5) < 1e-6 ? 0.85 : 0.75;
+      triggerNotes(voice, ms, dur, t0 + start * spb, vel, 'melody');
+      end = Math.max(end, stop);
+      if (opts.onNote) seqTimers.push(window.setTimeout(() => opts.onNote!(idx), Math.max(0, (t0 + start * spb - Tone.now()) * 1000)));
+    });
+    return end;
+  };
+  let t0 = Tone.now() + 0.08;
+  const end = schedule(t0);
+  if (!opts.loop) {
+    seqEndTimer = window.setTimeout(() => { seqEndTimer = null; endActivity('seq'); opts.onEnd?.(); }, (end * spb + 0.3) * 1000);
+    return;
+  }
+  // bucle: cada vuelta se agenda un poco antes de que empiece, para que no haya hueco entre vueltas
+  const cycle = Math.max(0.25, opts.loopBeats ?? end) * spb;
+  let lap = 0;
+  const next = () => {
+    t0 += cycle;
+    lap++;
+    if (seqTimers.length > 4000) seqTimers = seqTimers.slice(-2000);
+    schedule(t0);
+    const l = lap;
+    seqTimers.push(window.setTimeout(() => opts.onLoop?.(l), Math.max(0, (t0 - Tone.now()) * 1000)));
+    seqEndTimer = window.setTimeout(next, Math.max(20, (t0 + cycle - Tone.now() - 0.25) * 1000));
+  };
+  seqEndTimer = window.setTimeout(next, Math.max(20, (t0 + cycle - Tone.now() - 0.25) * 1000));
 }
 
 export { Tone };

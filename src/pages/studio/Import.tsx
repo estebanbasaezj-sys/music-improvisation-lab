@@ -72,10 +72,11 @@ function YouTubeCapture({ id, onLoad }: { id: string; onLoad: LoadFn }) {
   );
 }
 
-export function ImportPanel({ onLoad, recs, projects, onOpenProject, onDeleteProject }: { onLoad: LoadFn; recs: Recording[]; projects: StudioProject[]; onOpenProject: (p: StudioProject) => void; onDeleteProject: (p: StudioProject) => void }) {
-  const [tab, setTab] = useState<Tab>(projects.length ? 'projects' : 'file');
-  const [url, setUrl] = useState('');
-  const [yt, setYt] = useState<string | null>(null);
+export function ImportPanel({ onLoad, recs, projects, onOpenProject, onDeleteProject, initialUrl, hideProjects }: { onLoad: LoadFn; recs: Recording[]; projects: StudioProject[]; onOpenProject: (p: StudioProject) => void; onDeleteProject: (p: StudioProject) => void;
+  /** enlace con que abrir (p. ej. el video oficial de un tema) */ initialUrl?: string; hideProjects?: boolean }) {
+  const [tab, setTab] = useState<Tab>(initialUrl ? 'link' : projects.length && !hideProjects ? 'projects' : 'file');
+  const [url, setUrl] = useState(initialUrl ?? '');
+  const [yt, setYt] = useState<string | null>(initialUrl ? ytId(initialUrl) : null);
   const [err, setErr] = useState('');
   const [cap, setCap] = useState<TabCapture | null>(null);
   const fromLink = async () => {
@@ -97,7 +98,7 @@ export function ImportPanel({ onLoad, recs, projects, onOpenProject, onDeletePro
     <div className="import">
       <Segmented value={tab} onChange={(v) => { setTab(v); setErr(''); }} options={[
         { value: 'file', label: '📂 Archivo' }, { value: 'link', label: '🔗 Enlace o YouTube' }, { value: 'capture', label: '🖥 Capturar pestaña' },
-        ...(recs.length ? [{ value: 'recs' as Tab, label: '🎙 Mis grabaciones' }] : []), { value: 'projects', label: `💾 Mis proyectos${projects.length ? ` (${projects.length})` : ''}` },
+        ...(recs.length ? [{ value: 'recs' as Tab, label: '🎙 Mis grabaciones' }] : []), ...(hideProjects ? [] : [{ value: 'projects' as Tab, label: `💾 Mis proyectos${projects.length ? ` (${projects.length})` : ''}` }]),
       ]} />
       {tab === 'file' && (
         <div className="drop">

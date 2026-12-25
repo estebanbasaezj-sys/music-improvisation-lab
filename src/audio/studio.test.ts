@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('./engine', () => ({ Tone: {} }));
 import { SoundTouch, Stretch } from '@soundtouchjs/core';
-import { removeHarmonics, runPipe, secToBeat, skyline } from './studio';
+import { beatToSec, removeHarmonics, runPipe, secToBeat, skyline } from './studio';
 import { detectPitch } from '../recording/pitch';
 
 const SR = 44100;
@@ -34,6 +34,9 @@ describe('estudio', () => {
   });
   it('utilidades', () => {
     expect(secToBeat(1.5, [0, 0.5, 1, 1.5, 2])).toBeCloseTo(3);
+    // ida y vuelta entre segundos y tiempos, con pulsos irregulares y fuera de los extremos
+    const bs = [0.2, 0.7, 1.15, 1.7, 2.2];
+    for (const t of [0, 0.4, 1.3, 2.0, 2.9]) expect(beatToSec(secToBeat(t, bs), bs)).toBeCloseTo(t);
     const sk = skyline([{ midi: 60, start: 0, dur: 1, amp: 0.5 }, { midi: 72, start: 0, dur: 1, amp: 0.6 }, { midi: 74, start: 1, dur: 0.5, amp: 0.6 }]);
     expect(sk.map((n) => n.midi)).toEqual([72, 74]);
     // un armónico (dos octavas arriba) no es la melodía

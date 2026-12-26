@@ -1,6 +1,6 @@
 import { GUITAR_TUNING_MIDI } from '../theory/instruments';
 
-export type Role = 'root' | 'chord' | 'scale' | 'char' | 'target' | 'guide';
+export type Role = 'root' | 'chord' | 'scale' | 'char' | 'target' | 'guide' | 'lh' | 'rh';
 export interface Mark {
   label: string;
   role: Role;

@@ -1504,3 +1504,11 @@ button.top-chip.mic:hover { background: color-mix(in srgb, var(--red) 24%, trans
 .wait-box.on { border-style: solid; border-color: #2f9e6e; background: color-mix(in srgb, #2f9e6e 10%, transparent); }
 .hint-card { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
 .hint-card p { margin: 0; flex: 1 1 320px; }
+.mk.lh { fill: #6fa8dc; }
+.mk.rh { fill: #e2b96a; }
+.hands-card h3 { margin: 0 0 6px; }
+.hands-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 4px 16px; }
+.hands-grid p { margin: 4px 0; }
+.hand-tag { display: inline-block; font-weight: 700; font-size: .78rem; padding: 1px 8px; border-radius: 99px; margin-right: 4px; color: #1c1a17; }
+.hand-tag.lh { background: #6fa8dc; }
+.hand-tag.rh { background: #e2b96a; }

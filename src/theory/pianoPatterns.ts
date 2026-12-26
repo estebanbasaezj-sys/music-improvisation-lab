@@ -13,12 +13,21 @@ export interface PianoNote { beat: number; dur: number; midi: number; hand: 'lh'
 /** Fundamental de la mano izquierda en Do2–Si2 (o una octava más arriba si queda muy grave). */
 const lhRoot = (c: Chord) => { let m = 36 + pc(c.root); if (m < 40) m += 12; return m; };
 
-/** Voicings por acorde con el menor movimiento posible entre uno y otro. */
-export function pianoVoicings(evts: ChordEvent[], style: VoicingStyle): PianoVoicing[] {
+/**
+ * Voicings por acorde con el menor movimiento posible entre uno y otro. `bass`: bajo de cada acorde (clase de
+ * altura) para los acordes con bajo, como G/B; null = la fundamental.
+ */
+export function pianoVoicings(evts: ChordEvent[], style: VoicingStyle, bass?: (number | null)[]): PianoVoicing[] {
   const chords = evts.map((e) => e.chord);
   if (style === 'pop') {
     const rh = voiceLead(chords, 60).map((v) => v.map(midi));
-    return chords.map((c, i) => ({ lh: [lhRoot(c)], rh: rh[i] }));
+    return chords.map((c, i) => {
+      const b = bass?.[i];
+      if (b === null || b === undefined) return { lh: [lhRoot(c)], rh: rh[i] };
+      let m = 36 + b;
+      if (m < 40) m += 12;
+      return { lh: [m], rh: rh[i] };
+    });
   }
   // jazz: el voicing va en la mano izquierda (el bajista toca la fundamental); se alterna entre las dos
   // formas (1-3-7 / 1-7-3 o A / B) para mover las manos lo mínimo
@@ -41,8 +50,28 @@ export function pianoVoicings(evts: ChordEvent[], style: VoicingStyle): PianoVoi
   return out;
 }
 
-/** Notas del patrón de acompañamiento para toda la progresión. */
-export function pianoPart(evts: ChordEvent[], voicings: PianoVoicing[], pattern: PatternId, hands: Hands = 'ambas'): PianoNote[] {
+/** Escala de la tonalidad (mayor o menor natural) para las notas de paso del bajo. */
+export function keyScale(keyPc: number, minor: boolean): number[] {
+  return (minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]).map((x) => (x + keyPc) % 12);
+}
+
+/**
+ * Nota de paso del bajo: desde `from` hacia la clase de altura `toPc`, la nota vecina del destino por el lado
+ * de donde viene (dentro de la escala si se da). Si el destino está a un paso o es la misma nota, la 5ª.
+ */
+export function passingBass(from: number, toPc: number, scale?: number[]): number {
+  const target = [from - 12, from, from + 12].map((o) => o - (((o % 12) + 12) % 12) + toPc).sort((a, b) => Math.abs(a - from) - Math.abs(b - from))[0];
+  if (Math.abs(target - from) <= 2) return from + 7;
+  const dir = target > from ? -1 : 1; // la nota de paso queda entre `from` y el destino
+  for (let d = 1; d <= 2; d++) {
+    const m = target + dir * d;
+    if (!scale || scale.includes(((m % 12) + 12) % 12)) return m;
+  }
+  return target + dir;
+}
+
+/** Notas del patrón de acompañamiento para toda la progresión. `scale`: escala del tema (notas de paso). */
+export function pianoPart(evts: ChordEvent[], voicings: PianoVoicing[], pattern: PatternId, hands: Hands = 'ambas', scale?: number[]): PianoNote[] {
   const out: PianoNote[] = [];
   const useL = hands !== 'der';
   const useR = hands !== 'izq';
@@ -55,6 +84,17 @@ export function pianoPart(evts: ChordEvent[], voicings: PianoVoicing[], pattern:
     const v = voicings[i];
     const len = e.beats;
     const at = (p: number) => beat + p;
+    // patrones de balada pop: octava grave en la izquierda y nota de paso hacia el bajo siguiente
+    const r = v.lh[0] ?? 48;
+    const lo = r - 12 >= 31 ? r - 12 : r;
+    const oct = [lo, lo + 12];
+    const nextBass = voicings[i + 1]?.lh[0] ?? r;
+    const walk = passingBass(lo, ((nextBass % 12) + 12) % 12, scale);
+    const asc = [...v.rh].sort((a, b) => a - b);
+    // (p, dur, notas, mano) dentro de cada compás de 4 tiempos, recortado al largo del acorde
+    const each = (cycle: [number, number, number[], 'lh' | 'rh'][]) => {
+      for (let c = 0; c < len; c += 4) for (const [p, d, ms, h] of cycle) if (c + p < len - 1e-9) add(at(c + p), Math.min(d, len - c - p), ms, h);
+    };
     if (pattern === 'bloques') {
       add(at(0), len * 0.95, v.lh, 'lh');
       for (let p = 0; p < len; p += 2) add(at(p), Math.min(2, len - p) * 0.92, v.rh, 'rh');
@@ -66,20 +106,7 @@ export function pianoPart(evts: ChordEvent[], voicings: PianoVoicing[], pattern:
       const seq = [...up, ...up.slice(1, -1).reverse()];
       for (let p = 0, k = 0; p < len; p += 0.5, k++) add(at(p), 0.9, [seq[k % seq.length]], 'rh');
     } else if (pattern === 'gospel') {
-      // octavas en la izquierda y un bajo que camina hacia la fundamental del acorde siguiente
-      const r = v.lh[0] ?? 48;
-      const lo = r - 12 >= 31 ? r - 12 : r;
-      const oct = [lo, lo + 12];
-      const nextRoot = evts[i + 1] ? pc(evts[i + 1].chord.root) : pc(e.chord.root);
-      const walk = (() => {
-        if (nextRoot === lo % 12) return lo + 7;
-        // la fundamental siguiente más cercana y una nota de paso hacia ella (por grado o cromática)
-        const cand = [lo - 12, lo, lo + 12].map((o) => o - (o % 12) + nextRoot).sort((a, b) => Math.abs(a - lo) - Math.abs(b - lo))[0];
-        const gap = Math.abs(cand - lo);
-        const step = gap >= 4 ? 2 : 1;
-        return cand >= lo ? cand - step : cand + step;
-      })();
-      // sus4 → 3 en los acordes mayores: la 3ª sube medio tono (un tono si es 3ª menor no se toca)
+      // sus4 → 3 en los acordes mayores largos: la 3ª sube medio tono un instante y vuelve
       const third = (pc(e.chord.root) + 4) % 12;
       const sus = e.chord.quality.id === 'maj' ? v.rh.map((m) => (m % 12 === third ? m + 1 : m)) : v.rh;
       if (len >= 4) {
@@ -87,11 +114,30 @@ export function pianoPart(evts: ChordEvent[], voicings: PianoVoicing[], pattern:
         add(at(0), 1.4, v.rh, 'rh'); add(at(1.5), 0.45, v.rh, 'rh'); add(at(2), 0.45, sus, 'rh'); add(at(2.5), 0.45, v.rh, 'rh'); add(at(3), 0.45, v.rh, 'rh'); add(at(3.5), 0.45, v.rh, 'rh');
       } else if (len >= 2) {
         add(at(0), 0.95, oct, 'lh'); add(at(1), 0.45, [lo + 12], 'lh'); add(at(len - 0.5), 0.45, [walk], 'lh');
-        add(at(0), 0.9, sus, 'rh'); add(at(0.5), 0.45, v.rh, 'rh'); add(at(1), 0.45, v.rh, 'rh'); add(at(1.5), 0.45, v.rh, 'rh');
+        add(at(0), 0.9, v.rh, 'rh'); add(at(0.5), 0.45, v.rh, 'rh'); add(at(1), 0.45, v.rh, 'rh'); add(at(1.5), 0.45, v.rh, 'rh');
         if (len >= 3) add(at(2), 0.9, v.rh, 'rh');
       } else {
         add(at(0), len * 0.95, oct, 'lh'); add(at(0), len * 0.9, v.rh, 'rh');
       }
+    } else if (pattern === 'balada8') {
+      add(at(0), Math.min(len, 2) * 0.95, oct, 'lh');
+      if (len >= 4) add(at(2), 1.4, [lo + 12], 'lh');
+      if (len >= 2) add(at(len - 0.5), 0.45, [walk], 'lh');
+      for (let p = 0; p < len - 1e-9; p += 0.5) add(at(p), 0.42, v.rh, 'rh');
+    } else if (pattern === 'rebote') {
+      // 1 … «y» del 2 · 3 · 4 «y»: fundamental, 5ª y octava (como un bajista); golpes en 2 y 4
+      each([[0, 0.9, [lo], 'lh'], [1.5, 0.45, [lo], 'lh'], [2, 0.9, [lo + 7], 'lh'], [3, 0.45, [lo + 12], 'lh'], [3.5, 0.45, [lo + 7], 'lh'],
+        [1, 0.35, v.rh, 'rh'], [3, 0.35, v.rh, 'rh']]);
+    } else if (pattern === 'arp332') {
+      add(at(0), len * 0.95, oct, 'lh');
+      const down = [...asc].reverse();
+      const fig = [down[0], down[1], down[2] ?? down[1], down[0], down[1], down[2] ?? down[1], down[0], down[1]];
+      for (let p = 0, k = 0; p < len - 1e-9; p += 0.5, k++) add(at(p), 0.45, [fig[k % 8]], 'rh');
+    } else if (pattern === 'tresillos') {
+      add(at(0), Math.min(len, 2) * 0.95, oct, 'lh');
+      if (len >= 4) add(at(2), 1.9, [lo + 12], 'lh');
+      const up = [asc[0], asc[1], asc[2] ?? asc[1], asc[0] + 12, asc[2] ?? asc[1], asc[1]];
+      for (let k = 0; k < len * 3 - 1e-6; k++) add(at(k / 3), 0.3, [up[k % 6]], 'rh');
     } else if (pattern === 'pop8') {
       for (let p = 0; p < len; p += 2) add(at(p), Math.min(2, len - p) * 0.9, v.lh, 'lh');
       for (let p = 0; p < len; p += 0.5) add(at(p), 0.4, v.rh, 'rh');

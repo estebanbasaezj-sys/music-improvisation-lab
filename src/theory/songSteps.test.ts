@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { inHand, songSteps, soundingAt, stepDone } from './songSteps';
 import { notesToMidi } from '../audio/midiFile';
-import { pianoPart, pianoVoicings } from './pianoPatterns';
+import { keyScale, passingBass, pianoPart, pianoVoicings } from './pianoPatterns';
 import { parseChart } from './progressions';
 import { chordPcs } from './chords';
 
@@ -68,5 +68,56 @@ describe('balada de piano con octavas', () => {
       beat += e.beats;
     }
     expect(part.filter((n) => n.hand === 'lh').every((n) => n.midi >= 28 && n.midi <= 64)).toBe(true);
+  });
+});
+
+describe('un patrón por tema: qué hace cada mano', () => {
+  const C = keyScale(0, false);
+  it('las notas de paso del bajo van por la escala del tema y quedan entre un bajo y el siguiente', () => {
+    expect(passingBass(36, 5, C)).toBe(40); // Do → Fa: pasa por Mi (no por Mi♭)
+    expect(passingBass(36, 9, C)).toBe(35); // Do → La (abajo): pasa por Si
+    expect(passingBass(36, 11, C)).toBe(43); // Do → Si: a un paso, toca la 5ª
+    expect(keyScale(0, true)).toEqual([0, 2, 3, 5, 7, 8, 10]);
+  });
+  it('el bajo de los acordes con barra (G/B) va en la mano izquierda', () => {
+    const evts = parseChart('C G | Am F |');
+    const v = pianoVoicings(evts, 'pop', [null, 11, null, null]);
+    expect(v[1].lh[0] % 12).toBe(11);
+    expect(v[0].lh[0] % 12).toBe(0);
+  });
+  for (const pattern of ['balada8', 'rebote', 'arp332', 'tresillos'] as const) {
+    it(`${pattern}: la derecha toca notas del acorde y la izquierda queda más grave`, () => {
+      const evts = parseChart('C | Am | F | G | C Am | F G |');
+      const part = pianoPart(evts, pianoVoicings(evts, 'pop'), pattern, 'ambas', C);
+      const total = evts.reduce((a, e) => a + e.beats, 0);
+      expect(part.every((n) => n.beat >= 0 && n.beat < total - 1e-9 && n.dur > 0 && n.beat + n.dur <= total + 1e-6)).toBe(true);
+      let beat = 0;
+      for (const e of evts) {
+        const pcs = new Set(chordPcs(e.chord));
+        const inChord = part.filter((n) => n.beat >= beat - 1e-9 && n.beat < beat + e.beats - 1e-9);
+        const rh = inChord.filter((n) => n.hand === 'rh');
+        const lh = inChord.filter((n) => n.hand === 'lh');
+        expect(rh.length).toBeGreaterThan(0);
+        expect(lh.length).toBeGreaterThan(0);
+        expect(rh.every((n) => pcs.has(n.midi % 12))).toBe(true);
+        // la izquierda: notas del acorde o notas de paso de la escala
+        expect(lh.every((n) => pcs.has(n.midi % 12) || C.includes(n.midi % 12))).toBe(true);
+        expect(Math.max(...lh.map((n) => n.midi))).toBeLessThanOrEqual(Math.min(...rh.map((n) => n.midi)) + 2);
+        beat += e.beats;
+      }
+    });
+  }
+  it('arpegio 3 + 3 + 2: ocho corcheas por compás que bajan y vuelven arriba en la 1ª, 4ª y 7ª', () => {
+    const evts = parseChart('Eb |');
+    const rh = pianoPart(evts, pianoVoicings(evts, 'pop'), 'arp332').filter((n) => n.hand === 'rh').map((n) => n.midi);
+    expect(rh.length).toBe(8);
+    expect(rh[0]).toBe(rh[3]); expect(rh[3]).toBe(rh[6]);
+    expect(rh[0]).toBeGreaterThan(rh[1]); expect(rh[1]).toBeGreaterThan(rh[2]);
+  });
+  it('tresillos: tres notas por tiempo', () => {
+    const evts = parseChart('Cm |');
+    const rh = pianoPart(evts, pianoVoicings(evts, 'pop'), 'tresillos').filter((n) => n.hand === 'rh');
+    expect(rh.length).toBe(12);
+    expect(rh[1].beat).toBeCloseTo(1 / 3);
   });
 });

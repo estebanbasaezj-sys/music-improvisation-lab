@@ -13,7 +13,8 @@ import { Chord, QUALITIES, chordPcs, degreeInChord, parseChord, voicing } from '
 import { identifyChord, matchChord, pcName } from '../theory/chordId';
 import { ChordEvent, keyInterval, parseChart, transposeEvents } from '../theory/progressions';
 import { midi, noteName, parseNote, pc } from '../theory/notes';
-import { Hands, PianoVoicing, VoicingStyle, pianoPart, pianoVoicings, targetNotes } from '../theory/pianoPatterns';
+import { Hands, PianoVoicing, VoicingStyle, keyScale, pianoPart, pianoVoicings, targetNotes } from '../theory/pianoPatterns';
+import { NoteRoll } from './studio/NoteRoll';
 import { CHORD_FAMILIES, ChordFamilyId, JAZZ_FOR_PIANO, PATTERNS, PIANO_CHECKED, POP_TUNES, PatternId, PianoTune } from '../content/piano';
 import { LINKS_CHECKED, tuneById } from '../content/repertoire';
 import { youtubeId } from '../content/resources';
@@ -291,10 +292,10 @@ function ChordTrainer() {
 }
 
 // ======================================================================== temas: jazz y pop
-interface TuneLike { id: string; title: string; subtitle: string; key: string; style: BackingStyle; practiceTempo: number; chart: string; sections: { label: string; fromBar: number; toBar: number }[]; pattern: PatternId; jazz: boolean; about: string; tips: string[]; versionNote?: string; sources?: string[]; videos: PianoTune['videos']; tuneId?: string }
+interface TuneLike { id: string; title: string; subtitle: string; key: string; style: BackingStyle; practiceTempo: number; chart: string; sections: { label: string; fromBar: number; toBar: number }[]; pattern: PatternId; jazz: boolean; about: string; tips: string[]; versionNote?: string; sources?: string[]; videos: PianoTune['videos']; tuneId?: string; bass?: string; hands?: string }
 
 function tuneList(): TuneLike[] {
-  const pop: TuneLike[] = POP_TUNES.map((t) => ({ id: t.id, title: t.title, subtitle: `${t.artist} · ${t.year}`, key: t.key, style: t.style, practiceTempo: t.practiceTempo, chart: t.chart, sections: t.sections, pattern: t.pattern, jazz: false, about: t.about, tips: t.tips, versionNote: t.versionNote, sources: t.sources, videos: t.videos }));
+  const pop: TuneLike[] = POP_TUNES.map((t) => ({ id: t.id, title: t.title, subtitle: `${t.artist} · ${t.year}`, key: t.key, style: t.style, practiceTempo: t.practiceTempo, chart: t.chart, sections: t.sections, pattern: t.pattern, jazz: false, about: t.about, tips: t.tips, versionNote: t.versionNote, sources: t.sources, videos: t.videos, bass: t.bass, hands: t.hands }));
   const jazz: TuneLike[] = JAZZ_FOR_PIANO.map((j) => {
     const t = tuneById(j.tuneId)!;
     return { id: t.id, title: t.title, subtitle: `${t.composer} · ${t.year}`, key: t.key, style: t.style, practiceTempo: Math.min(t.practiceTempo, 110), chart: t.chart, sections: t.sections, pattern: j.pattern, jazz: true, about: j.why, tips: t.tips.slice(0, 3), versionNote: t.versionNote, videos: t.recording.youtube, tuneId: t.id };
@@ -373,15 +374,24 @@ function TuneView({ tune, onBack, midi: ms, names, cname }: { tune: TuneLike; on
   const range = parseFrag(frag, totalBars);
   const offsetIdx = range ? Math.max(0, allEvents.findIndex((e) => e.bar >= range[0] - 1)) : 0;
   const events = useMemo(() => (range ? allEvents.filter((e) => e.bar >= range[0] - 1 && e.bar <= range[1] - 1).map((e) => ({ ...e, bar: e.bar - (range[0] - 1) })) : allEvents), [allEvents, frag]); // eslint-disable-line react-hooks/exhaustive-deps
-  const voicings = useMemo<PianoVoicing[]>(() => pianoVoicings(allEvents, vstyle), [allEvents, vstyle]);
+  // bajo de cada acorde (G/B…), transpuesto a la tonalidad elegida
+  const bassPcs = useMemo<(number | null)[]>(() => {
+    const toks = tune.bass?.split(/\s+/) ?? [];
+    const shift = keyInterval(parseNote(origRoot), parseNote(key)).semitones;
+    return allEvents.map((_, i) => (toks[i] && toks[i] !== '-' ? (((pc(parseNote(toks[i])) + shift) % 12) + 12) % 12 : null));
+  }, [tune.bass, allEvents, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const voicings = useMemo<PianoVoicing[]>(() => pianoVoicings(allEvents, vstyle, bassPcs), [allEvents, vstyle, bassPcs]);
+  const scale = useMemo(() => keyScale(pc(parseNote(key)), tune.key.endsWith('m')), [key, tune.key]);
+  const slash = (i: number) => (bassPcs[i] !== null && bassPcs[i] !== undefined && bassPcs[i] !== pc(allEvents[i].chord.root) ? `/${names(parseNote(ASCII[bassPcs[i]!]))}` : '');
   const savedBpm = Number(params.get('bpm'));
   const [bpm, setBpmState] = useState(() => (params.get('bpmBase') === String(tune.practiceTempo) && savedBpm >= 40 && savedBpm <= 220 ? savedBpm : tune.practiceTempo));
   const [playing, setPlaying] = useState<'example' | 'base' | null>(null);
   const [st, setSt] = useState<{ ci: number; bar: number | null; count: number | null } | null>(null);
   const [beats, setBeats] = useState(0);
   const [wait, setWait] = useState<WaitState | null>(null);
+  const [playBeat, setPlayBeat] = useState<number | null>(null); // tiempo del ejemplo que suena (para ver cada mano)
   const player = useRef<BackingPlayer | null>(null);
-  const reset = () => { setPlaying(null); setSt(null); };
+  const reset = () => { setPlaying(null); setSt(null); setPlayBeat(null); };
   useOnStopAll(reset);
   useEffect(() => () => player.current?.stop(), []);
   function stop() { player.current?.stop(); reset(); }
@@ -393,12 +403,13 @@ function TuneView({ tune, onBack, midi: ms, names, cname }: { tune: TuneLike; on
     setBeats(0);
     setSt({ ci: offsetIdx, bar: null, count: 1 });
     const vs = voicings.slice(offsetIdx, offsetIdx + events.length);
-    const part = mode === 'example' ? pianoPart(events, vs, pattern, hands) : [];
+    const part = mode === 'example' ? pianoPart(events, vs, pattern, hands, scale) : [];
     const keysVoice = getMix().keys as Voice;
     const p = new BackingPlayer({
       style: tune.style, bpm, countIn: true, metronome: false, label: `${tune.title} · ${mode === 'example' ? 'ejemplo de piano' : 'tocar con la base'}`,
       melodyVoice: keysVoice, melodyOn: true, mute: { piano: true, guitar: true },
       onStop: reset,
+      onMelodyNote: (i) => setPlayBeat(part[i]?.beat ?? null),
       onChord: (i) => setSt((x) => (x ? { ...x, ci: i + offsetIdx } : x)),
       onBeat: (b) => {
         if (b < 0) { setSt((x) => (x ? { ...x, count: b + 5 } : x)); return; }
@@ -419,6 +430,7 @@ function TuneView({ tune, onBack, midi: ms, names, cname }: { tune: TuneLike; on
   const cur = allEvents[curIdx];
   const nextIdx = waitIdx !== null ? (wait!.i + 1 < events.length ? waitIdx + 1 : null) : offsetIdx + ((curIdx - offsetIdx + 1) % events.length);
   const target = targetNotes(voicings[curIdx], hands);
+  const displayPart = useMemo(() => pianoPart(events, voicings.slice(offsetIdx, offsetIdx + events.length), pattern, 'ambas', scale), [events, voicings, offsetIdx, pattern, scale]);
   const preview = nextIdx !== null && (playing || wait) ? targetNotes(voicings[nextIdx], hands) : [];
   const isOk = (held: number[]) => {
     if (!held.length) return false;
@@ -455,17 +467,25 @@ function TuneView({ tune, onBack, midi: ms, names, cname }: { tune: TuneLike; on
 
   // rango del teclado: de la nota más grave a la más aguda del tema (al menos dos octavas)
   const kbRange = useMemo(() => {
-    const allN = voicings.flatMap((v) => [...v.lh, ...v.rh]);
+    const allN = [...voicings.flatMap((v) => [...v.lh, ...v.rh]), ...displayPart.map((n) => n.midi)];
     let lo = Math.floor(Math.min(...allN) / 12) * 12;
     let hi = Math.ceil((Math.max(...allN) + 1) / 12) * 12;
     if (hi - lo < 24) hi = lo + 24;
     if (!isFinite(lo)) { lo = 36; hi = 84; }
     return [lo, hi] as const;
-  }, [voicings]);
+  }, [voicings, displayPart]);
   const exact = new Map<number, Mark>(target.map((k) => {
     const deg = degreeInChord(cur.chord, ((k % 12) + 12) % 12) ?? '9';
     return [k, { label: deg === '1' ? 'R' : deg, role: deg === '1' ? 'root' : deg === '3' || deg === 'b3' || deg === '7' || deg === 'b7' ? 'guide' : 'chord' }];
   }));
+  if (playing === 'example' && playBeat !== null) {
+    exact.clear();
+    for (const n of displayPart) {
+      if (n.beat > playBeat + 1e-6 || n.beat + Math.max(n.dur, 0.3) <= playBeat) continue;
+      const off = (hands === 'izq' && n.hand === 'rh') || (hands === 'der' && n.hand === 'lh');
+      if (!off) exact.set(n.midi, { label: n.hand === 'lh' ? 'I' : 'D', role: n.hand });
+    }
+  }
   const bars: { idx: number; ev: ChordEvent }[][] = [];
   allEvents.forEach((ev, idx) => (bars[ev.bar] ??= []).push({ idx, ev }));
   const patterns = (Object.keys(PATTERNS) as PatternId[]).filter((p) => PATTERNS[p].jazz === tune.jazz || p === 'bloques');
@@ -513,11 +533,26 @@ function TuneView({ tune, onBack, midi: ms, names, cname }: { tune: TuneLike; on
           </div>
         )}
       </div>
-      <p className="small muted">{PATTERNS[pattern].what}</p>
+      <section className="card hands-card" aria-label="Qué hace cada mano">
+        <h3>Qué hace cada mano <span className="small muted">· {PATTERNS[pattern].name}</span></h3>
+        {tune.hands && pattern === tune.pattern && <p className="small">{tune.hands}</p>}
+        <div className="hands-grid">
+          <p className="small"><span className="hand-tag lh">Mano izquierda</span> {PATTERNS[pattern].lh}</p>
+          <p className="small"><span className="hand-tag rh">Mano derecha</span> {PATTERNS[pattern].rh}</p>
+        </div>
+        {(() => {
+          // las notas del ejemplo, compás a compás: azul = izquierda, dorado = derecha
+          const from = playBeat !== null ? Math.floor(playBeat / 8) * 8 : 0;
+          const shown = displayPart.map((n) => ({ midi: n.midi, start: n.beat, dur: n.dur, hand: n.hand }));
+          const total = events.reduce((a, e) => a + e.beats, 0);
+          return <NoteRoll notes={shown} t0={from} t1={Math.min(total, from + 8)} pos={playBeat ?? -1} hands={hands} height={170} />;
+        })()}
+        <p className="muted small">El rollo muestra dos compases del ejemplo: cada barra es una nota (más arriba = más aguda, más larga = dura más). Pulsa «Escuchar ejemplo» y míralo avanzar; con «Manos» eliges cuál suena y cuál tocas tú.</p>
+      </section>
       <section className="card tune-kb">
         <div className="tk-now">
-          <div><small>{wait && !wait.done ? `Modo espera · acorde ${wait.i + 1} de ${events.length}` : playing ? 'Ahora' : 'Primer acorde'}</small><b>{cur && cname(cur.chord)}</b></div>
-          {nextIdx !== null && (playing || (wait && !wait.done)) && <div className="tk-next"><small>Siguiente</small><b>{cname(allEvents[nextIdx].chord)}</b></div>}
+          <div><small>{wait && !wait.done ? `Modo espera · acorde ${wait.i + 1} de ${events.length}` : playing ? 'Ahora' : 'Primer acorde'}</small><b>{cur && cname(cur.chord) + slash(curIdx)}</b></div>
+          {nextIdx !== null && (playing || (wait && !wait.done)) && <div className="tk-next"><small>Siguiente</small><b>{cname(allEvents[nextIdx].chord) + slash(nextIdx)}</b></div>}
           <div className="tk-notes small">{target.map((k) => names(pitchName(k))).join(' – ')}</div>
         </div>
         <Keyboard low={kbRange[0]} high={kbRange[1]} fit exact={exact} pressed={ms.held} targetPcs={midiReady(ms) ? target.map((k) => k % 12) : null} preview={preview} pressedLabel={(k) => names(pitchName(k))} />
@@ -538,14 +573,14 @@ function TuneView({ tune, onBack, midi: ms, names, cname }: { tune: TuneLike; on
         onFrag={changeFrag}
         status={st && { turn, bar: st.bar, bars: totalBars, count: st.count, chord: cur && cname(cur.chord), next: nextIdx !== null ? cname(allEvents[nextIdx].chord) : undefined }}
         hideLayers={['melody']}
-        readingAids={<p className="small muted">En el teclado: R = fundamental, 3 y 7 (notas guía) en otro color; el acorde siguiente aparece tenue. Estilo de la base: {STYLE_LABEL[tune.style]}.</p>}
+        readingAids={<p className="small muted">En el teclado: R = fundamental, 3 y 7 (notas guía) en otro color; el acorde siguiente aparece tenue. Mientras suena el ejemplo, cada tecla dice qué mano la toca (I = izquierda en azul, D = derecha en dorado). Estilo de la base: {STYLE_LABEL[tune.style]}.</p>}
         attempt={{ context: `Piano: ${tune.title}`, beatsPlayed: beats, skills: ['p_acompanamiento'] }}
       />
       <div className="chart piano-chart">
         {bars.map((bar, bi) => (
           <div key={bi} className={`bar ${range && (bi < range[0] - 1 || bi > range[1] - 1) ? 'out' : ''}`}>
             {tune.sections.find((s) => s.fromBar === bi) && <span className="sec">{tune.sections.find((s) => s.fromBar === bi)!.label}</span>}
-            {bar.map(({ idx, ev }) => <span key={idx} className={`cell ${idx === curIdx ? 'on' : ''}`}>{cname(ev.chord)}</span>)}
+            {bar.map(({ idx, ev }) => <span key={idx} className={`cell ${idx === curIdx ? 'on' : ''}`}>{cname(ev.chord) + slash(idx)}</span>)}
           </div>
         ))}
       </div>

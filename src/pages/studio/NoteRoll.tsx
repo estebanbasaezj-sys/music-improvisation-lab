@@ -3,7 +3,7 @@
 // acordes y los adornos, con el cursor de reproducción. Clic para ir a un punto, arrastrar para elegir un tramo.
 import { useEffect, useMemo, useRef } from 'react';
 
-export interface RollNote { midi: number; start: number; dur: number; amp?: number }
+export interface RollNote { midi: number; start: number; dur: number; amp?: number; /** mano, si se sabe (si no, se decide por el punto de división) */ hand?: 'lh' | 'rh' }
 
 interface Props {
   notes: RollNote[];
@@ -69,7 +69,7 @@ export function NoteRoll({ notes, t0, t1, pos, split = 60, hands = 'ambas', sel,
     // notas
     for (const n of notes) {
       if (n.start + n.dur < t0 || n.start > t1) continue;
-      const lh = n.midi < split;
+      const lh = n.hand ? n.hand === 'lh' : n.midi < split;
       const off = (hands === 'izq' && !lh) || (hands === 'der' && lh);
       const on = pos >= n.start && pos < n.start + n.dur;
       const x = xOf(n.start);

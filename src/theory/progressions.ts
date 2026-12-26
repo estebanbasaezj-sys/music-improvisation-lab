@@ -125,7 +125,13 @@ export function parseChart(chart: string, beatsPerBar = 4): ChordEvent[] {
   bars.forEach((bar, bi) => {
     const syms = bar.split(/\s+/).filter(Boolean);
     const each = beatsPerBar / syms.length;
-    syms.forEach((s) => out.push({ chord: parseChord(s), beats: each, bar: bi }));
+    // «.» alarga el acorde anterior (C . . Cmaj7 = Do tres tiempos y Cmaj7 uno)
+    syms.forEach((s) => {
+      if (s === '.') {
+        if (!out.length) throw new Error('El cifrado no puede empezar con «.»');
+        out[out.length - 1].beats += each;
+      } else out.push({ chord: parseChord(s), beats: each, bar: bi });
+    });
   });
   return out;
 }

@@ -8,7 +8,7 @@ import type { PatternId } from '../content/piano';
 export type VoicingStyle = 'pop' | 'shells' | 'rootless';
 export type Hands = 'ambas' | 'izq' | 'der';
 export interface PianoVoicing { lh: number[]; rh: number[] }
-export interface PianoNote { beat: number; dur: number; midi: number; hand: 'lh' | 'rh' }
+export interface PianoNote { beat: number; dur: number; midi: number; hand: 'lh' | 'rh'; /** intensidad 0–1 (acentos del compás) */ vel?: number }
 
 /** Fundamental de la mano izquierda en Do2–Si2 (o una octava más arriba si queda muy grave). */
 const lhRoot = (c: Chord) => { let m = 36 + pc(c.root); if (m < 40) m += 12; return m; };
@@ -17,10 +17,17 @@ const lhRoot = (c: Chord) => { let m = 36 + pc(c.root); if (m < 40) m += 12; ret
  * Voicings por acorde con el menor movimiento posible entre uno y otro. `bass`: bajo de cada acorde (clase de
  * altura) para los acordes con bajo, como G/B; null = la fundamental.
  */
-export function pianoVoicings(evts: ChordEvent[], style: VoicingStyle, bass?: (number | null)[]): PianoVoicing[] {
+export function pianoVoicings(evts: ChordEvent[], style: VoicingStyle, bass?: (number | null)[], rhCenter = 64, rhFirst?: number): PianoVoicing[] {
   const chords = evts.map((e) => e.chord);
   if (style === 'pop') {
-    const rh = voiceLead(chords, 60).map((v) => v.map(midi));
+    // la derecha en el registro del tema (toda la progresión junta, para no romper la conducción de voces)
+    // `rhFirst`: nota más grave del primer acorde (fija la inversión con que empieza el tema)
+    let start = rhFirst ?? 60;
+    while (start > 62) start -= 12;
+    let rh = voiceLead(chords, start).map((v) => v.map(midi));
+    const mean = rh.flat().reduce((a, m) => a + m, 0) / Math.max(1, rh.flat().length);
+    const k = rhFirst !== undefined && rh.length ? Math.round((rhFirst - rh[0][0]) / 12) : Math.round((rhCenter - mean) / 12);
+    if (k) rh = rh.map((v) => v.map((m) => m + 12 * k));
     return chords.map((c, i) => {
       const b = bass?.[i];
       if (b === null || b === undefined) return { lh: [lhRoot(c)], rh: rh[i] };
@@ -106,18 +113,33 @@ export function pianoPart(evts: ChordEvent[], voicings: PianoVoicing[], pattern:
       const seq = [...up, ...up.slice(1, -1).reverse()];
       for (let p = 0, k = 0; p < len; p += 0.5, k++) add(at(p), 0.9, [seq[k % seq.length]], 'rh');
     } else if (pattern === 'gospel') {
-      // sus4 → 3 en los acordes mayores largos: la 3ª sube medio tono un instante y vuelve
+      // derecha: el acorde en corcheas parejas; en los acordes de un compás, la 3ª sube a la 4ª un instante (sus4 → 3)
       const third = (pc(e.chord.root) + 4) % 12;
-      const sus = e.chord.quality.id === 'maj' ? v.rh.map((m) => (m % 12 === third ? m + 1 : m)) : v.rh;
-      if (len >= 4) {
-        add(at(0), 1.4, oct, 'lh'); add(at(1.5), 0.45, [lo + 12], 'lh'); add(at(2), 0.9, [lo + 7], 'lh'); add(at(3), 0.45, [lo + 12], 'lh'); add(at(3.5), 0.45, [walk], 'lh');
-        add(at(0), 1.4, v.rh, 'rh'); add(at(1.5), 0.45, v.rh, 'rh'); add(at(2), 0.45, sus, 'rh'); add(at(2.5), 0.45, v.rh, 'rh'); add(at(3), 0.45, v.rh, 'rh'); add(at(3.5), 0.45, v.rh, 'rh');
-      } else if (len >= 2) {
-        add(at(0), 0.95, oct, 'lh'); add(at(1), 0.45, [lo + 12], 'lh'); add(at(len - 0.5), 0.45, [walk], 'lh');
-        add(at(0), 0.9, v.rh, 'rh'); add(at(0.5), 0.45, v.rh, 'rh'); add(at(1), 0.45, v.rh, 'rh'); add(at(1.5), 0.45, v.rh, 'rh');
-        if (len >= 3) add(at(2), 0.9, v.rh, 'rh');
+      const sus = e.chord.quality.id === 'maj' && len >= 4 ? v.rh.map((m) => (m % 12 === third ? m + 1 : m)) : v.rh;
+      for (let p = 0; p < len - 1e-9; p += 0.5) add(at(p), 0.45, Math.abs(p - 2) < 1e-9 ? sus : v.rh, 'rh');
+      // izquierda: octava larga; en los acordes de un compás, nota de paso al final
+      add(at(0), len * 0.95, len >= 2 ? oct : [lo < 36 ? lo + 12 : lo], 'lh');
+      if (len >= 4) add(at(3.5), 0.45, [walk], 'lh');
+    } else if (pattern === 'negrasCrom') {
+      // derecha: el acorde en negras; el último tiempo del compás, en dos corcheas
+      for (let p = 0; p < len - 1e-9; p++) {
+        const endOfBar = Math.abs(((beat + p) % 4) - 3) < 1e-9;
+        if (endOfBar) { add(at(p), 0.45, v.rh, 'rh'); add(at(p + 0.5), 0.45, v.rh, 'rh'); } else add(at(p), 0.95, v.rh, 'rh');
+      }
+      const prev = evts[i - 1];
+      if (len <= 1 && prev && pc(prev.chord.root) === pc(e.chord.root)) {
+        // mismo acorde con otra nota (C → Cmaj7): el bajo ya va camino del acorde siguiente
+        add(at(0), len * 0.95, [walk], 'lh');
       } else {
-        add(at(0), len * 0.95, oct, 'lh'); add(at(0), len * 0.9, v.rh, 'rh');
+        add(at(0), len >= 4 ? 1.9 : len * 0.95, oct, 'lh');
+        if (len >= 4) {
+          // subida cromática hacia el bajo siguiente (La – La♯ – Si → Do)
+          const T = ((nextBass % 12) + 12) % 12;
+          let tgt = lo + 1;
+          while (tgt % 12 !== T) tgt++;
+          if (tgt - lo >= 4) { add(at(2), 0.95, [tgt - 3], 'lh'); add(at(3), 0.45, [tgt - 2], 'lh'); add(at(3.5), 0.45, [tgt - 1], 'lh'); }
+          else add(at(3.5), 0.45, [walk], 'lh');
+        }
       }
     } else if (pattern === 'balada8') {
       add(at(0), Math.min(len, 2) * 0.95, oct, 'lh');
@@ -125,8 +147,9 @@ export function pianoPart(evts: ChordEvent[], voicings: PianoVoicing[], pattern:
       if (len >= 2) add(at(len - 0.5), 0.45, [walk], 'lh');
       for (let p = 0; p < len - 1e-9; p += 0.5) add(at(p), 0.42, v.rh, 'rh');
     } else if (pattern === 'rebote') {
-      // 1 … «y» del 2 · 3 · 4 «y»: fundamental, 5ª y octava (como un bajista); golpes en 2 y 4
-      each([[0, 0.9, [lo], 'lh'], [1.5, 0.45, [lo], 'lh'], [2, 0.9, [lo + 7], 'lh'], [3, 0.45, [lo + 12], 'lh'], [3.5, 0.45, [lo + 7], 'lh'],
+      // el bajo que rebota: fundamental (larga), fundamental en el «y» del 2, 5ª, 6ª y 5ª; golpes en 2 y 4
+      const six = scale && !scale.includes((lo + 9) % 12) ? lo + 8 : lo + 9;
+      each([[0, 1.4, [lo], 'lh'], [1.5, 0.45, [lo], 'lh'], [2, 0.9, [lo + 7], 'lh'], [3, 0.45, [six], 'lh'], [3.5, 0.45, [lo + 7], 'lh'],
         [1, 0.35, v.rh, 'rh'], [3, 0.35, v.rh, 'rh']]);
     } else if (pattern === 'arp332') {
       add(at(0), len * 0.95, oct, 'lh');
@@ -159,7 +182,44 @@ export function pianoPart(evts: ChordEvent[], voicings: PianoVoicing[], pattern:
     }
     beat += len;
   });
+  if (PEDAL.has(pattern)) pedal(out, evts, ARPEGGIO.has(pattern));
+  accent(out, pattern);
   return out;
+}
+
+/** Patrones que se tocan con pedal (las notas se unen hasta el cambio de acorde). */
+const PEDAL = new Set<PatternId>(['bloques', 'balada', 'gospel', 'negrasCrom', 'balada8', 'arp332', 'tresillos']);
+/** Patrones en que la derecha despliega el acorde nota a nota. */
+const ARPEGGIO = new Set<PatternId>(['balada', 'arp332', 'tresillos']);
+
+/**
+ * Pedal de resonancia: cada nota suena hasta el cambio de acorde. En los arpegios, hasta que se repite esa
+ * misma tecla; en los acordes repetidos y en la izquierda, hasta la nota siguiente de esa mano (legato).
+ */
+function pedal(notes: PianoNote[], evts: ChordEvent[], arpeggio: boolean) {
+  const ends: number[] = [];
+  evts.reduce((a, e) => { ends.push(a + e.beats); return a + e.beats; }, 0);
+  for (const n of notes) {
+    const chordEnd = ends.find((x) => x > n.beat + 1e-9) ?? n.beat + n.dur;
+    const later = notes.filter((o) => o.hand === n.hand && o.beat > n.beat + 1e-9 && (!(arpeggio && n.hand === 'rh') || o.midi === n.midi));
+    const end = Math.min(chordEnd, ...later.map((o) => o.beat));
+    n.dur = Math.max(n.dur, end - n.beat - 0.03);
+  }
+}
+
+/** Acentos: el 1 del compás fuerte, el 3 algo menos, los contratiempos suaves; la izquierda un poco más presente. */
+function accent(notes: PianoNote[], pattern: PatternId) {
+  notes.forEach((n, k) => {
+    const x = ((n.beat % 4) + 4) % 4;
+    const is = (y: number) => Math.abs(x - y) < 1e-6;
+    let v = is(0) ? 0.8 : is(2) ? 0.7 : Math.abs(x - Math.round(x)) < 1e-6 ? 0.62 : 0.52;
+    if (pattern === 'arp332' && n.hand === 'rh') v = is(0) || is(1.5) || is(3) ? 0.8 : 0.55; // se oye el 3 + 3 + 2
+    if (pattern === 'rebote' && n.hand === 'rh') v = 0.58;
+    if (n.hand === 'lh') v = Math.min(1, v + 0.06);
+    // pequeña variación, siempre la misma para la misma nota (suena menos mecánico)
+    const wobble = (((k * 9301 + 49297) % 233280) / 233280 - 0.5) * 0.08;
+    n.vel = Math.max(0.3, Math.min(1, v + wobble));
+  });
 }
 
 /** Notas que el alumno debe presionar para cada acorde, según la mano elegida. */

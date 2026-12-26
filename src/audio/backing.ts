@@ -285,7 +285,7 @@ export class BackingPlayer {
     return `${this.opts.label ?? `Acompañamiento · ${STYLE_LABEL[this.opts.style]}`} · ♩ = ${Math.round(this.opts.bpm)}`;
   }
 
-  async start(evts: ChordEvent[], melody: { beat: number; dur: number; midi: number }[] = []) {
+  async start(evts: ChordEvent[], melody: { beat: number; dur: number; midi: number; vel?: number }[] = []) {
     await ensureAudio();
     this.stop(true);
     registerActivity('transport', this.stopper, this.label());
@@ -297,7 +297,7 @@ export class BackingPlayer {
     const PPQ = tr.PPQ;
     const total = evts.reduce((s, e) => s + e.beats, 0);
     const notes = generateBacking(evts, this.opts.style, Math.floor(Math.random() * 1e6));
-    melody.forEach((m, i) => notes.push({ part: 'melody', beat: m.beat, dur: m.dur, midis: [m.midi], vel: 0.85, idx: i }));
+    melody.forEach((m, i) => notes.push({ part: 'melody', beat: m.beat, dur: m.dur, midis: [m.midi], vel: m.vel ?? 0.85, idx: i }));
     const swung = isSwung(this.opts.style);
     const ratio = swingRatio(this.opts.bpm);
     const tick = (beat: number) => `${Math.round((swung ? swingBeat(beat, ratio) : beat) * PPQ)}i`;

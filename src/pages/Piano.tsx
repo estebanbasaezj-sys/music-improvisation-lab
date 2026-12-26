@@ -292,10 +292,10 @@ function ChordTrainer() {
 }
 
 // ======================================================================== temas: jazz y pop
-interface TuneLike { id: string; title: string; subtitle: string; key: string; style: BackingStyle; practiceTempo: number; chart: string; sections: { label: string; fromBar: number; toBar: number }[]; pattern: PatternId; jazz: boolean; about: string; tips: string[]; versionNote?: string; sources?: string[]; videos: PianoTune['videos']; tuneId?: string; bass?: string; hands?: string }
+interface TuneLike { id: string; title: string; subtitle: string; key: string; style: BackingStyle; practiceTempo: number; chart: string; sections: { label: string; fromBar: number; toBar: number }[]; pattern: PatternId; jazz: boolean; about: string; tips: string[]; versionNote?: string; sources?: string[]; videos: PianoTune['videos']; tuneId?: string; bass?: string; hands?: string; rh?: number; rhFirst?: number }
 
 function tuneList(): TuneLike[] {
-  const pop: TuneLike[] = POP_TUNES.map((t) => ({ id: t.id, title: t.title, subtitle: `${t.artist} · ${t.year}`, key: t.key, style: t.style, practiceTempo: t.practiceTempo, chart: t.chart, sections: t.sections, pattern: t.pattern, jazz: false, about: t.about, tips: t.tips, versionNote: t.versionNote, sources: t.sources, videos: t.videos, bass: t.bass, hands: t.hands }));
+  const pop: TuneLike[] = POP_TUNES.map((t) => ({ id: t.id, title: t.title, subtitle: `${t.artist} · ${t.year}`, key: t.key, style: t.style, practiceTempo: t.practiceTempo, chart: t.chart, sections: t.sections, pattern: t.pattern, jazz: false, about: t.about, tips: t.tips, versionNote: t.versionNote, sources: t.sources, videos: t.videos, bass: t.bass, hands: t.hands, rh: t.rh, rhFirst: t.rhFirst }));
   const jazz: TuneLike[] = JAZZ_FOR_PIANO.map((j) => {
     const t = tuneById(j.tuneId)!;
     return { id: t.id, title: t.title, subtitle: `${t.composer} · ${t.year}`, key: t.key, style: t.style, practiceTempo: Math.min(t.practiceTempo, 110), chart: t.chart, sections: t.sections, pattern: j.pattern, jazz: true, about: j.why, tips: t.tips.slice(0, 3), versionNote: t.versionNote, videos: t.recording.youtube, tuneId: t.id };
@@ -380,7 +380,7 @@ function TuneView({ tune, onBack, midi: ms, names, cname }: { tune: TuneLike; on
     const shift = keyInterval(parseNote(origRoot), parseNote(key)).semitones;
     return allEvents.map((_, i) => (toks[i] && toks[i] !== '-' ? (((pc(parseNote(toks[i])) + shift) % 12) + 12) % 12 : null));
   }, [tune.bass, allEvents, key]); // eslint-disable-line react-hooks/exhaustive-deps
-  const voicings = useMemo<PianoVoicing[]>(() => pianoVoicings(allEvents, vstyle, bassPcs), [allEvents, vstyle, bassPcs]);
+  const voicings = useMemo<PianoVoicing[]>(() => pianoVoicings(allEvents, vstyle, bassPcs, tune.rh, tune.rhFirst), [allEvents, vstyle, bassPcs, tune.rh, tune.rhFirst]);
   const scale = useMemo(() => keyScale(pc(parseNote(key)), tune.key.endsWith('m')), [key, tune.key]);
   const slash = (i: number) => (bassPcs[i] !== null && bassPcs[i] !== undefined && bassPcs[i] !== pc(allEvents[i].chord.root) ? `/${names(parseNote(ASCII[bassPcs[i]!]))}` : '');
   const savedBpm = Number(params.get('bpm'));
@@ -407,7 +407,7 @@ function TuneView({ tune, onBack, midi: ms, names, cname }: { tune: TuneLike; on
     const keysVoice = getMix().keys as Voice;
     const p = new BackingPlayer({
       style: tune.style, bpm, countIn: true, metronome: false, label: `${tune.title} · ${mode === 'example' ? 'ejemplo de piano' : 'tocar con la base'}`,
-      melodyVoice: keysVoice, melodyOn: true, mute: { piano: true, guitar: true },
+      melodyVoice: keysVoice, melodyOn: true, mute: { piano: true, guitar: true, bass: mode === 'example' }, // en el ejemplo el bajo lo toca la izquierda
       onStop: reset,
       onMelodyNote: (i) => setPlayBeat(part[i]?.beat ?? null),
       onChord: (i) => setSt((x) => (x ? { ...x, ci: i + offsetIdx } : x)),
@@ -418,7 +418,7 @@ function TuneView({ tune, onBack, midi: ms, names, cname }: { tune: TuneLike; on
       },
     });
     player.current = p;
-    await p.start(events, part.map((n) => ({ beat: n.beat, dur: n.dur, midi: n.midi })));
+    await p.start(events, part.map((n) => ({ beat: n.beat, dur: n.dur, midi: n.midi, vel: n.vel })));
     setPlaying(mode);
   };
   const setBpm = (n: number) => { setBpmState(n); player.current?.setTempo(n); spot?.set(n === tune.practiceTempo ? { bpm: null, bpmBase: null } : { bpm: n, bpmBase: tune.practiceTempo }); };

@@ -121,3 +121,44 @@ describe('un patrón por tema: qué hace cada mano', () => {
     expect(rh[1].beat).toBeCloseTo(1 / 3);
   });
 });
+
+describe('ejemplos de piano más cercanos al disco', () => {
+  const C = keyScale(0, false);
+  it('«.» en el cifrado alarga el acorde anterior', () => {
+    const evts = parseChart('C . . Cmaj7 | F |');
+    expect(evts.map((e) => e.beats)).toEqual([3, 1, 4]);
+    expect(() => parseChart('. C |')).toThrow();
+  });
+  it('balada en corcheas: ocho acordes por compás, con pedal y el 1 más fuerte que los contratiempos', () => {
+    const evts = parseChart('C G | Am F |');
+    const part = pianoPart(evts, pianoVoicings(evts, 'pop'), 'gospel', 'ambas', C);
+    const rhBeats = [...new Set(part.filter((n) => n.hand === 'rh').map((n) => n.beat))];
+    expect(rhBeats.length).toBe(16);
+    const at = (b: number) => part.find((n) => n.hand === 'rh' && Math.abs(n.beat - b) < 1e-9)!;
+    expect(at(0).vel!).toBeGreaterThan(at(0.5).vel!);
+    // legato: cada acorde suena hasta el siguiente golpe
+    expect(at(0).dur).toBeGreaterThan(0.45);
+    // la octava de la izquierda se sostiene todo el acorde
+    expect(part.find((n) => n.hand === 'lh' && n.beat === 0)!.dur).toBeGreaterThan(1.9);
+  });
+  it('cierre F – C/E – Dm7 – C: el bajo baja Fa – Mi – Re – Do', () => {
+    const evts = parseChart('F C Dm7 C |');
+    const part = pianoPart(evts, pianoVoicings(evts, 'pop', [null, 4, null, null]), 'gospel', 'ambas', C);
+    const lh = part.filter((n) => n.hand === 'lh').map((n) => n.midi);
+    expect(lh).toEqual([41, 40, 38, 36]);
+  });
+  it('negras con subida cromática: La – La♯ – Si hacia el Do', () => {
+    const evts = parseChart('C . . Cmaj7 | F | C |');
+    const part = pianoPart(evts, pianoVoicings(evts, 'pop'), 'negrasCrom', 'ambas', C);
+    const climb = part.filter((n) => n.hand === 'lh' && n.beat >= 6 && n.beat < 8).map((n) => n.midi % 12);
+    expect(climb).toEqual([9, 10, 11]);
+    expect(part.find((n) => n.hand === 'lh' && n.beat === 3)!.midi % 12).toBe(4); // bajo de Cmaj7: Mi, camino del Fa
+  });
+  it('Clocks: la derecha empieza en la inversión pedida y acentúa 3 + 3 + 2', () => {
+    const evts = parseChart('Eb | Bbm |');
+    const v = pianoVoicings(evts, 'pop', undefined, 64, 67);
+    expect(v[0].rh[0]).toBe(67);
+    const rh = pianoPart(evts, v, 'arp332').filter((n) => n.hand === 'rh' && n.beat < 4);
+    expect(rh.filter((n) => n.vel! > 0.7).map((n) => n.beat)).toEqual([0, 1.5, 3]);
+  });
+});

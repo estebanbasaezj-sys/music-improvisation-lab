@@ -93,6 +93,7 @@ export function defaultSpelling(p: number): Note {
 export const IV: Record<string, Interval> = {
   '1': { semitones: 0, degree: 0 },
   b2: { semitones: 1, degree: 1 },
+  '#1': { semitones: 1, degree: 0 },
   '2': { semitones: 2, degree: 1 },
   '#2': { semitones: 3, degree: 1 },
   b3: { semitones: 3, degree: 2 },

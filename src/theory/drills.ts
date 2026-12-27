@@ -58,7 +58,8 @@ export function scaleDrill(root: Pitch, s: ScaleDef, way: DrillWay): Pitch[] {
 export function arpDrill(c: Chord, octave: number, way: ArpWay): Pitch[] {
   const ps = chordPitches(c, octave);
   const top: Pitch = { ...ps[0], octave: ps[0].octave + 1 };
-  const up = [...ps, top];
+  // acordes con 9ª, 11ª o 13ª: el arpegio termina en la tensión (la octava de la fundamental quedaría debajo)
+  const up = midi(ps[ps.length - 1]) > midi(top) ? ps : [...ps, top];
   if (way === 'sube') return up;
   if (way === 'baja') return [...up].reverse();
   return [...up, ...up.slice(0, -1).reverse()];

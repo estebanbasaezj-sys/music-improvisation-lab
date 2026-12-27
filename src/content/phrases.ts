@@ -77,6 +77,86 @@ export const PHRASES: Phrase[] = [
     notes: [['5', 0, 0, 0.5], ['b3', 0, 0.5, 0.5], ['4', 0, 1, 0.5], ['b5', 0, 1.5, 0.5], ['4', 0, 2, 0.5], ['b3', 0, 2.5, 0.5], ['1', 0, 3, 2]],
     concept: 'Escala blues sobre un blues menor.', tip: 'Imítala, luego cambia solo el ritmo manteniendo las notas.',
   },
+  {
+    id: 'arp-chrom', title: 'Arpegio que sube, cromatismo que baja', context: 'iiVI', defaultKey: 'C', bars: 3, level: 3,
+    notes: [['2', 0, 0, 0.5], ['4', 0, 0.5, 0.5], ['6', 0, 1, 0.5], ['1', 1, 1.5, 0.5], ['3', 1, 2, 0.5], ['2', 1, 2.5, 0.5], ['b2', 1, 3, 0.5], ['1', 1, 3.5, 0.5], ['7', 0, 4, 0.5], ['2', 1, 4.5, 0.5], ['4', 1, 5, 0.5], ['6', 1, 5.5, 0.5], ['b6', 1, 6, 0.5], ['5', 1, 6.5, 0.5], ['#4', 1, 7, 0.5], ['4', 1, 7.5, 0.5], ['3', 1, 8, 2]],
+    concept: 'Sube por el arpegio del acorde y baja por semitonos hasta la nota guía del siguiente: Re – Re♭ – Do → Si y La – La♭ – Sol – Fa♯ – Fa → Mi.', tip: 'Los cromatismos bajan siempre hacia una nota del acorde siguiente: escucha dónde «aterriza» cada bajada.',
+  },
+  {
+    id: 'diatonic-1235', title: 'Células 1-2-3-5 por el ii-V-I', context: 'iiVI', defaultKey: 'C', bars: 3, level: 2,
+    notes: [['2', 0, 0, 0.5], ['3', 0, 0.5, 0.5], ['4', 0, 1, 0.5], ['6', 0, 1.5, 0.5], ['4', 0, 2, 0.5], ['5', 0, 2.5, 0.5], ['6', 0, 3, 0.5], ['1', 1, 3.5, 0.5], ['5', 0, 4, 0.5], ['6', 0, 4.5, 0.5], ['7', 0, 5, 0.5], ['2', 1, 5.5, 0.5], ['7', 0, 6, 0.5], ['1', 1, 6.5, 0.5], ['2', 1, 7, 0.5], ['4', 1, 7.5, 0.5], ['3', 1, 8, 0.5], ['4', 1, 8.5, 0.5], ['5', 1, 9, 0.5], ['7', 1, 9.5, 0.5], ['1', 2, 10, 2]],
+    concept: 'La misma célula (1-2-3-5 de la escala) desde la fundamental y desde la 3ª de cada acorde, solo con notas de la tonalidad.', tip: 'Es un patrón diatónico: la forma no cambia, solo la nota de partida. Pruébalo después en las 12 tonalidades.',
+  },
+  {
+    id: 'iiVI-double-approach', title: 'Aproximación doble: dos notas cromáticas', context: 'iiVI', defaultKey: 'C', bars: 3, level: 3,
+    notes: [['4', 0, 0, 0.5], ['6', 0, 0.5, 0.5], ['1', 1, 1, 0.5], ['3', 1, 1.5, 0.5], ['2', 1, 2, 1], ['b2', 1, 3, 0.5], ['1', 1, 3.5, 0.5], ['7', 0, 4, 0.5], ['2', 1, 4.5, 0.5], ['4', 1, 5, 0.5], ['6', 1, 5.5, 0.5], ['5', 1, 6, 0.5], ['4', 1, 6.5, 0.5], ['2', 1, 7, 0.5], ['#2', 1, 7.5, 0.5], ['3', 1, 8, 2]],
+    concept: 'Llegar a la nota guía por semitonos desde más lejos: Re – Re♭ – Do → Si (desde arriba) y Re – Re♯ → Mi (desde abajo).', tip: 'Las notas de paso van en tiempo débil y la nota objetivo cae en el tiempo 1 del acorde nuevo.',
+  },
+  {
+    id: 'enclosure-chromatic', title: 'Enclosures: por arriba y por abajo', context: 'iiVI', defaultKey: 'C', bars: 3, level: 3,
+    notes: [['5', 0, 0, 0.5], ['3', 0, 0.5, 0.5], ['4', 0, 1, 0.5], ['6', 0, 1.5, 0.5], ['1', 1, 2, 0.5], ['3', 1, 2.5, 0.5], ['1', 1, 3, 0.5], ['b7', 0, 3.5, 0.5], ['7', 0, 4, 0.5], ['2', 1, 4.5, 0.5], ['4', 1, 5, 0.5], ['6', 1, 5.5, 0.5], ['b6', 1, 6, 0.5], ['5', 1, 6.5, 0.5], ['4', 1, 7, 0.5], ['#2', 1, 7.5, 0.5], ['3', 1, 8, 2]],
+    concept: 'Tres maneras de rodear la nota objetivo: Sol – Mi → Fa (las dos de la escala), Do – Si♭ → Si y Fa – Re♯ → Mi (arriba de la escala, abajo cromática).', tip: 'Canta primero solo las notas objetivo (Fa, Si, Mi) y luego agrega los rodeos.',
+  },
+  {
+    id: 'line-connect', title: 'Una línea larga por el ii-V-I', context: 'iiVI', defaultKey: 'C', bars: 3, level: 3,
+    notes: [['6', 0, 0, 0.5], ['1', 1, 0.5, 0.5], ['3', 1, 1, 0.5], ['2', 1, 1.5, 0.5], ['1', 1, 2, 0.5], ['6', 0, 2.5, 0.5], ['4', 0, 3, 0.5], ['3', 0, 3.5, 0.5], ['2', 0, 4, 0.5], ['5', 0, 4.5, 0.5], ['7', 0, 5, 0.5], ['2', 1, 5.5, 0.5], ['4', 1, 6, 0.5], ['5', 1, 6.5, 0.5], ['6', 1, 7, 0.5], ['b6', 1, 7.5, 0.5], ['5', 1, 8, 0.5], ['3', 1, 8.5, 0.5], ['1', 1, 9, 0.5], ['7', 0, 9.5, 0.5], ['6', 0, 10, 0.5], ['5', 0, 10.5, 0.5], ['3', 0, 11, 1]],
+    concept: 'Corcheas sin cortar durante tres acordes: escala hacia abajo en el ii, arpegio hacia arriba en el V y un cromatismo (La – La♭ → Sol) para entrar al I.', tip: 'En cada cambio de acorde la línea se mueve por grado conjunto (Mi → Re, La♭ → Sol): así una frase se encadena con la siguiente.',
+  },
+  {
+    id: 'bebop-dorian', title: 'Escala bebop menor (dórica)', context: 'dorianVamp', defaultKey: 'D', bars: 2, level: 3,
+    notes: [['1', 1, 0, 0.5], ['7', 0, 0.5, 0.5], ['b7', 0, 1, 0.5], ['6', 0, 1.5, 0.5], ['5', 0, 2, 0.5], ['4', 0, 2.5, 0.5], ['b3', 0, 3, 0.5], ['2', 0, 3.5, 0.5], ['1', 0, 4, 1], ['5', 0, 5, 0.5], ['b7', 0, 5.5, 0.5], ['1', 1, 6, 1.5]],
+    concept: 'Dórico con la 7ª mayor de paso (Do♯ en Re menor): bajando en corcheas desde la tónica, 1 – ♭7 – 5 – ♭3 caen en los tiempos.', tip: 'El Do♯ es solo de paso: corto, entre Re y Do.',
+  },
+  {
+    id: 'bebop-major-iiVI', title: 'Escalas bebop menor y mayor en el ii-V-I', context: 'iiVI', defaultKey: 'C', bars: 4, level: 3,
+    notes: [['2', 1, 0, 0.5], ['#1', 1, 0.5, 0.5], ['1', 1, 1, 0.5], ['7', 0, 1.5, 0.5], ['6', 0, 2, 0.5], ['5', 0, 2.5, 0.5], ['4', 0, 3, 0.5], ['3', 0, 3.5, 0.5], ['4', 0, 4, 0.5], ['5', 0, 4.5, 0.5], ['7', 0, 5, 0.5], ['2', 1, 5.5, 0.5], ['4', 1, 6, 0.5], ['5', 1, 6.5, 0.5], ['6', 1, 7, 0.5], ['b6', 1, 7.5, 0.5], ['5', 1, 8, 0.5], ['4', 1, 8.5, 0.5], ['3', 1, 9, 0.5], ['2', 1, 9.5, 0.5], ['1', 1, 10, 0.5], ['7', 0, 10.5, 0.5], ['6', 0, 11, 0.5], ['#5', 0, 11.5, 0.5], ['5', 0, 12, 1]],
+    concept: 'Sobre Dm7, bebop menor bajando desde Re (Do♯ de paso); sobre Cmaj7, bebop mayor bajando desde Sol (Sol♯ de paso): las notas del acorde caen en los tiempos.', tip: 'La nota de paso de la bebop mayor (♯5) está entre el 5 y el 6: Sol – Sol♯ – La.',
+  },
+  {
+    id: 'triplets-iiVI', title: 'Tresillos de arpegio', context: 'iiVI', defaultKey: 'C', bars: 3, level: 3,
+    notes: [['2', 0, 0, 1 / 3], ['4', 0, 1 / 3, 1 / 3], ['6', 0, 2 / 3, 1 / 3], ['1', 1, 1, 0.5], ['6', 0, 1.5, 0.5], ['3', 1, 2, 1 / 3], ['2', 1, 7 / 3, 1 / 3], ['1', 1, 8 / 3, 1 / 3], ['6', 0, 3, 0.5], ['1', 1, 3.5, 0.5], ['7', 0, 4, 1 / 3], ['2', 1, 13 / 3, 1 / 3], ['4', 1, 14 / 3, 1 / 3], ['6', 1, 5, 0.5], ['4', 1, 5.5, 0.5], ['b6', 1, 6, 1 / 3], ['5', 1, 19 / 3, 1 / 3], ['4', 1, 20 / 3, 1 / 3], ['2', 1, 7, 0.5], ['4', 1, 7.5, 0.5], ['3', 1, 8, 2]],
+    concept: 'Un tresillo de corchea mete tres notas en un tiempo: sirve para subir un arpegio (Re – Fa – La, Si – Re – Fa) o para un giro rápido que baja (Mi – Re – Do).', tip: 'Cuenta «1-tri-pi 2 y»: el tresillo dura lo mismo que dos corcheas.',
+  },
+  {
+    id: 'iiVI-3to9', title: 'Arpegios de la 3ª a la 9ª', context: 'iiVI', defaultKey: 'C', bars: 3, level: 3,
+    notes: [['4', 0, 0, 0.5], ['6', 0, 0.5, 0.5], ['1', 1, 1, 0.5], ['3', 1, 1.5, 0.5], ['2', 1, 2, 0.5], ['1', 1, 2.5, 0.5], ['6', 0, 3, 0.5], ['1', 1, 3.5, 0.5], ['7', 0, 4, 0.5], ['2', 1, 4.5, 0.5], ['4', 1, 5, 0.5], ['6', 1, 5.5, 0.5], ['b6', 1, 6, 0.5], ['4', 1, 6.5, 0.5], ['2', 1, 7, 0.5], ['4', 1, 7.5, 0.5], ['3', 1, 8, 0.5], ['5', 1, 8.5, 0.5], ['7', 1, 9, 0.5], ['2', 2, 9.5, 1.5]],
+    concept: 'Empezar el arpegio en la 3ª (3-5-7-9) en vez de la fundamental: Fa-La-Do-Mi sobre Dm7, Si-Re-Fa-La sobre G7, Mi-Sol-Si-Re sobre Cmaj7. La última nota es la 9ª.', tip: 'Es el recurso favorito de Charlie Parker: suena «por encima» del acorde sin salirse de él.',
+  },
+  {
+    id: 'dim-over-V', title: 'Disminuido sobre el V7', context: 'iiVI', defaultKey: 'C', bars: 3, level: 3,
+    notes: [['1', 1, 0, 0.5], ['6', 0, 0.5, 0.5], ['4', 0, 1, 0.5], ['2', 0, 1.5, 0.5], ['3', 0, 2, 0.5], ['4', 0, 2.5, 0.5], ['5', 0, 3, 0.5], ['6', 0, 3.5, 0.5], ['7', 0, 4, 0.5], ['2', 1, 4.5, 0.5], ['4', 1, 5, 0.5], ['b6', 1, 5.5, 0.5], ['5', 1, 6, 0.5], ['3', 1, 6.5, 0.5], ['b2', 1, 7, 0.5], ['b7', 0, 7.5, 0.5], ['6', 0, 8, 0.5], ['5', 0, 8.5, 0.5], ['3', 0, 9, 1.5]],
+    concept: 'Sobre G7, el arpegio disminuido desde la 3ª (Si – Re – Fa – La♭ = G7♭9 sin fundamental) y luego la escala semitono-tono (Sol – Mi – Re♭ – Si♭).', tip: 'Todas las notas cromáticas de la línea son tensiones del G7: ♭9 (La♭), ♯11 (Re♭), ♯9 (Si♭) y 13 (Mi).',
+  },
+  {
+    id: 'double-time', title: 'Double time: semicorcheas sobre el V', context: 'iiVI', defaultKey: 'C', bars: 3, level: 3,
+    notes: [['2', 0, 0, 0.5], ['4', 0, 0.5, 0.5], ['6', 0, 1, 0.5], ['1', 1, 1.5, 0.5], ['3', 1, 2, 0.5], ['2', 1, 2.5, 0.5], ['1', 1, 3, 0.5], ['b7', 0, 3.5, 0.5], ['7', 0, 4, 0.25], ['1', 1, 4.25, 0.25], ['2', 1, 4.5, 0.25], ['4', 1, 4.75, 0.25], ['6', 1, 5, 0.25], ['b6', 1, 5.25, 0.25], ['5', 1, 5.5, 0.25], ['4', 1, 5.75, 0.25], ['4', 1, 6, 0.25], ['2', 1, 6.25, 0.25], ['7', 0, 6.5, 0.25], ['2', 1, 6.75, 0.25], ['4', 1, 7, 0.25], ['6', 1, 7.5 - 0.25, 0.25], ['5', 1, 7.5, 0.25], ['4', 1, 7.75, 0.25], ['3', 1, 8, 2]],
+    concept: 'El ii en corcheas y el V al doble de velocidad (semicorcheas): la armonía sigue igual de lenta, solo se divide el pulso en cuatro.', tip: 'Practícalo a la mitad del tempo. Lo difícil no es la velocidad: es volver a las corcheas sin perder el pulso.',
+  },
+  {
+    id: 'pent-groups', title: 'Bajada en grupos de 4', context: 'blues12', defaultKey: 'A', bars: 3, level: 2,
+    notes: [['b3', 1, 0, 0.5], ['1', 1, 0.5, 0.5], ['b7', 0, 1, 0.5], ['5', 0, 1.5, 0.5], ['1', 1, 2, 0.5], ['b7', 0, 2.5, 0.5], ['5', 0, 3, 0.5], ['4', 0, 3.5, 0.5], ['b7', 0, 4, 0.5], ['5', 0, 4.5, 0.5], ['4', 0, 5, 0.5], ['b3', 0, 5.5, 0.5], ['5', 0, 6, 0.5], ['4', 0, 6.5, 0.5], ['b3', 0, 7, 0.5], ['1', 0, 7.5, 0.5], ['b7', -1, 8, 0.5], ['1', 0, 8.5, 1.5]],
+    concept: 'La pentatónica menor bajando en grupos de cuatro notas: cada grupo empieza una nota más abajo que el anterior.', tip: 'Es la secuencia más usada para recorrer la escala rápido sin sonar a ejercicio. Pruébala también subiendo.',
+  },
+  {
+    id: 'pent-rolling', title: 'El «rodillo» en tresillos', context: 'blues12', defaultKey: 'A', bars: 2, level: 2,
+    notes: [['4', 0, 0, 1 / 3], ['b3', 0, 1 / 3, 1 / 3], ['1', 0, 2 / 3, 1 / 3], ['4', 0, 1, 1 / 3], ['b3', 0, 4 / 3, 1 / 3], ['1', 0, 5 / 3, 1 / 3], ['4', 0, 2, 1 / 3], ['b3', 0, 7 / 3, 1 / 3], ['1', 0, 8 / 3, 1 / 3], ['5', -1, 3, 0.5], ['b7', -1, 3.5, 0.5], ['1', 0, 4, 2]],
+    concept: 'Tres notas de la pentatónica (4 – ♭3 – 1) repetidas en tresillos: una figura corta que gira crea impulso.', tip: 'Repite la figura hasta que suene pareja y luego sal con una nota larga. Funciona sobre los tres acordes del blues.',
+  },
+  {
+    id: 'pent-repeat', title: 'Repetir y cambiar el final (A A B)', context: 'blues12', defaultKey: 'A', bars: 4, level: 2,
+    notes: [['b3', 1, 0, 0.5], ['1', 1, 0.5, 0.5], ['b7', 0, 1, 0.5], ['1', 1, 1.5, 1.5], ['b3', 1, 8, 0.5], ['1', 1, 8.5, 0.5], ['b7', 0, 9, 0.5], ['1', 1, 9.5, 1.5], ['5', 0, 12, 0.5], ['4', 0, 12.5, 0.5], ['b3', 0, 13, 0.5], ['1', 0, 13.5, 2]],
+    concept: 'La misma frase dos veces, con silencio entre medio, y una respuesta distinta: la forma A A B de las letras del blues.', tip: 'El silencio es parte de la frase: cuenta los tiempos que no tocas.',
+  },
+  {
+    id: 'pent-superimpose', title: 'Pentatónicas sobre el ii-V-I', context: 'iiVI', defaultKey: 'C', bars: 3, level: 3,
+    notes: [['2', 1, 0, 0.5], ['1', 1, 0.5, 0.5], ['6', 0, 1, 0.5], ['5', 0, 1.5, 0.5], ['4', 0, 2, 0.5], ['5', 0, 2.5, 0.5], ['6', 0, 3, 0.5], ['1', 1, 3.5, 0.5], ['2', 1, 4, 0.5], ['4', 1, 4.5, 0.5], ['5', 1, 5, 0.5], ['6', 1, 5.5, 0.5], ['5', 1, 6, 0.5], ['4', 1, 6.5, 0.5], ['2', 1, 7, 0.5], ['1', 1, 7.5, 0.5], ['7', 0, 8, 0.5], ['2', 1, 8.5, 0.5], ['3', 1, 9, 0.5], ['5', 1, 9.5, 0.5], ['3', 1, 10, 2]],
+    concept: 'Re menor pentatónica sobre Dm7 y G7 (en G7 da 5 – ♭7 – 1 – 9 – 11) y Mi menor pentatónica sobre Cmaj7 (da 3 – 5 – 6 – 7 – 9).', tip: 'Cambiar de pentatónica justo en el Cmaj7 (Si en vez de Do) es lo que hace que se oiga la resolución.',
+  },
+  {
+    id: 'pent-fourths', title: 'Pentatónica en cuartas', context: 'dorianVamp', defaultKey: 'D', bars: 2, level: 3,
+    notes: [['5', -1, 0, 0.5], ['1', 0, 0.5, 0.5], ['b7', -1, 1, 0.5], ['b3', 0, 1.5, 0.5], ['1', 0, 2, 0.5], ['4', 0, 2.5, 0.5], ['4', 0, 3, 0.5], ['b7', 0, 3.5, 0.5], ['5', 0, 4, 0.5], ['1', 1, 4.5, 0.5], ['b7', 0, 5, 0.5], ['5', 0, 5.5, 2]],
+    concept: 'Notas de la pentatónica de dos en dos, a distancia de cuarta (La–Re, Do–Fa, Re–Sol, Sol–Do): el sonido abierto del jazz modal.', tip: 'Las cuartas suenan menos «a escala» que los grados conjuntos: úsalas sobre acordes largos.',
+  },
 ];
 
 export const phraseById = (id: string) => PHRASES.find((p) => p.id === id);

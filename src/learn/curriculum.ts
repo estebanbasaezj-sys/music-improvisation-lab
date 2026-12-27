@@ -47,6 +47,8 @@ const R0 = ['q q q q', 'h h', 'q q h', 'w', 'h q q', 'q qr q qr'];
 const R1 = ['e e q q q', 'q e e q q', 'e e e e h', 'q. e q q', 'h. q', 'q q e e q'];
 const R2 = ['e e e e e e e e', 'q e e qr e e', 'er e q q q', 'e e qr e e q'];
 const R3 = ['q e q e q', 'er e er e er e er e', 'q. q. q', 'e q e q q'];
+/** ritmos del bebop: frases que empiezan a contratiempo y anticipaciones */
+const RB4 = ['er e q er e q', 'q. e er e q', 'e q e er e q', 'er e er e q q'];
 const s = (name: string, notes: string) => ({ name, notes: notes.split(' ') });
 
 export const UNITS: Unit[] = [
@@ -252,6 +254,38 @@ export const UNITS: Unit[] = [
     guide: ['th-blues-scale'],
   },
   {
+    id: 's2-pent-forms', level: 2, track: 'shared', title: 'Pentatónicas: una escala, cinco formas', goal: 'Tocar la pentatónica desde cualquiera de sus notas y en muchas tonalidades.',
+    tips: [
+      { title: 'Cinco notas, cinco puntos de partida', text: 'La pentatónica menor de La (La-Do-Re-Mi-Sol) y la mayor de Do (Do-Re-Mi-Sol-La) son las mismas notas. Empezando en cada una de las cinco notas salen cinco «formas» de la escala: en la guitarra son las cinco posiciones del mástil; en el saxo y el piano, cinco recorridos distintos.' },
+      { title: 'Cómo practicarla', text: 'Primero subir y bajar parejo con metrónomo. Después por terceras (saltando una nota), en grupos de 3 y en grupos de 4: así dejas de tocarla «de memoria de dedos» y empiezas a oírla.' },
+      { title: 'En todas las tonalidades', text: 'Las pentatónicas más usadas siguen el círculo de cuartas: La, Re, Sol, Do, Fa, Si♭, Mi♭. Cambia de tonalidad cada día.' },
+    ],
+    items: [
+      { t: 'play-scale', scales: ['pentMinor', 'pentMajor'], keys: ['A', 'D', 'G', 'C', 'F', 'E'], ways: ['sube', 'baja', 'terceras'] },
+      { t: 'play-scale', scales: ['pentMinor'], keys: ['A', 'E', 'D', 'G'], ways: ['grupos3', 'grupos4'] },
+      { t: 'order-scale', scales: ['pentMinor', 'pentMajor'], keys: ['F', 'Bb', 'Eb', 'B', 'F#'] },
+      { t: 'ear-scale', scales: ['pentMinor', 'pentMajor', 'blues'] },
+    ],
+    play: { k: 'backing', progression: 'blues12', key: 'A', style: 'blues', bpm: 84, prompts: ['Vuelta 1: solo subiendo y bajando la escala, en corcheas.', 'Vuelta 2: por terceras.', 'Vuelta 3: en grupos de 4.', 'Vuelta 4: mezcla las tres.'], text: 'La pentatónica como ejercicio, sobre un blues lento.' },
+    guide: ['th-pentatonic'],
+  },
+  {
+    id: 's2-pent-licks', level: 2, track: 'shared', title: 'Frases de pentatónica que se usan siempre', goal: 'Cinco recursos de los solos de blues y rock para sacar frases de la pentatónica.',
+    tips: [
+      { title: 'Grupos de 4', text: 'Bajar la escala de cuatro en cuatro (Do-La-Sol-Mi, La-Sol-Mi-Re…): recorre todo el registro y suena a frase, no a escala.' },
+      { title: 'El «rodillo»', text: 'Tres notas repetidas en tresillos (Re-Do-La, Re-Do-La…). Da impulso; termina siempre con una nota larga.' },
+      { title: 'A A B', text: 'Una frase, la misma frase otra vez y una respuesta distinta, como las letras del blues. El silencio entre ellas es parte del solo.' },
+      { title: 'Pregunta en la 5ª, respuesta en la tónica', text: 'Termina la primera frase en una nota que quede «abierta» (la 5ª o la ♭7) y la segunda en la tónica: suena a pregunta y respuesta.' },
+      { title: 'De ♭3 a 3', text: 'Sobre el acorde mayor, la ♭3 de la pentatónica menor que sube medio tono a la 3ª: el sonido más típico del blues.' },
+    ],
+    items: [
+      { t: 'call-response', phrases: ['pent-groups', 'pent-rolling', 'pent-repeat'], keys: ['A', 'E', 'G'] },
+      { t: 'call-response', phrases: ['blues-call', 'blues-major-minor', 'blues-motif'], keys: ['A', 'F', 'C'] },
+      { t: 'ear-rhythm', patterns: R2 },
+    ],
+    play: { k: 'workshop', progression: 'blues12', key: 'A', style: 'blues', bpm: 90, ideas: ['blues', 'motif', 'space'], prompts: ['Vuelta 1: solo frases A A B.', 'Vuelta 2: grupos de 4 bajando.', 'Vuelta 3: el rodillo en tresillos y una nota larga.', 'Vuelta 4: pregunta en la 5ª, respuesta en la tónica.'], text: 'Un recurso por vuelta; grábate y escucha cuál te sale más natural.' },
+  },
+  {
     id: 's2-sevenths', level: 2, track: 'shared', title: 'Acordes de séptima', goal: 'maj7, m7 y 7: el idioma del jazz.',
     tips: [
       { title: 'Tres sabores', text: 'Se agrega una 3ª más a la tríada: 1-3-5-7.\nmaj7 = 1-3-5-7 (suave). m7 = 1-♭3-5-♭7 (cálido). 7 = 1-3-5-♭7 (tenso, pide resolver: es el acorde del blues y del V).' },
@@ -291,6 +325,24 @@ export const UNITS: Unit[] = [
     tips: [{ title: 'Posición 1 en La', text: 'Traste 5: dedos 1 y 4 en cada cuerda (1 y 3 en las cuerdas 3 y 2). Fundamental La en la 6ª cuerda, traste 5.' }, { title: 'Bends', text: 'Empuja la cuerda con 2-3 dedos hasta que suene la nota de arriba (4→5).' }],
     items: [{ t: 'play-seq', seqs: [s('La pentatónica menor', 'A2 C3 D3 E3 G3 A3'), s('Bajando', 'A3 G3 E3 D3 C3 A2')] }, { t: 'find-note', notes: ['A2', 'C3', 'D3', 'E3', 'G3'], exact: true }, { t: 'call-response', phrases: ['blues-call', 'blues-descent'], keys: ['A'] }],
     play: { k: 'workshop', progression: 'blues12', key: 'A', style: 'blues', bpm: 90, ideas: ['blues', 'space'], text: 'Solo de blues en La con la pentatónica.' },
+    guide: ['gt-pent-pos1'],
+  },
+  {
+    id: 'g2-pent-boxes', level: 2, track: 'guitar', title: 'Las cinco posiciones de la pentatónica', goal: 'Recorrer el mástil entero con la pentatónica menor de La.',
+    tips: [
+      { title: 'Posición 1 (traste 5)', text: 'La que ya conoces: trastes 5-8 en las cuerdas 6, 1 y 2 (5-8), 5-7 en las cuerdas 5, 4 y 3. Fundamental: 6ª cuerda, traste 5.' },
+      { title: 'Posiciones 2 y 3', text: 'Posición 2: trastes 7-10 (empieza en Do, 6ª cuerda, traste 8). Posición 3: trastes 9-13 (empieza en Re, traste 10). Cada posición empieza en la nota donde terminaba la anterior.' },
+      { title: 'Posiciones 4 y 5', text: 'Posición 4: trastes 12-15 (Mi, traste 12). Posición 5: trastes 15-17, o la misma una octava abajo: trastes 2-5 (Sol, 6ª cuerda, traste 3). Después de la 5 vuelve la 1, una octava más arriba.' },
+      { title: 'Uníelas', text: 'Toca una frase en una posición y termínala en la siguiente, deslizando el dedo por la cuerda: así el mástil deja de ser cajas sueltas.' },
+    ],
+    items: [{ t: 'play-seq', seqs: [
+      s('Posición 1 (traste 5)', 'A2 C3 D3 E3 G3 A3 C4 D4 E4 G4 A4 C5'),
+      s('Posición 2 (traste 7)', 'C3 D3 E3 G3 A3 C4 D4 E4 G4 A4 C5 D5'),
+      s('Posición 3 (traste 10)', 'D3 E3 G3 A3 C4 D4 E4 G4 A4 C5 D5 E5'),
+      s('Posición 4 (traste 12)', 'E3 G3 A3 C4 D4 E4 G4 A4 C5 D5 E5 G5'),
+      s('Posición 5 (traste 3)', 'G2 A2 C3 D3 E3 G3 A3 C4 D4 E4 G4 A4'),
+    ] }, { t: 'find-note', notes: ['A2', 'C3', 'D3', 'E3', 'G3', 'A3', 'C4'], exact: true }],
+    play: { k: 'workshop', progression: 'blues12', key: 'A', style: 'blues', bpm: 90, ideas: ['blues', 'space'], prompts: ['Vuelta 1: posición 1.', 'Vuelta 2: posición 2.', 'Vuelta 3: pasa de la 1 a la 2 en medio de una frase.', 'Vuelta 4: posiciones 4 y 5.'], text: 'Una posición por vuelta, y luego cruzando de una a otra.' },
     guide: ['gt-pent-pos1'],
   },
   {
@@ -356,6 +408,20 @@ export const UNITS: Unit[] = [
     guide: ['sx-chromatic'],
   },
   {
+    id: 's3-pent-jazz', level: 3, track: 'shared', title: 'Pentatónicas en el jazz', goal: 'Elegir qué pentatónica tocar sobre cada acorde.',
+    tips: [
+      { title: 'Una pentatónica para cada acorde', text: 'Sobre m7, la menor desde la fundamental (Dm7 → Re menor pent.). Sobre maj7, la menor desde la 3ª (Cmaj7 → Mi menor pent.: da 3-5-6-7-9) o la mayor desde la fundamental. Sobre un dominante, la mayor desde la fundamental o la menor desde la 5ª (G7 → Re menor pent.: suena a G7sus).' },
+      { title: 'Una sola para todo el ii-V-I', text: 'En Do mayor, la pentatónica menor de Re funciona sobre Dm7, G7 y Cmaj7. Para que se oiga la llegada al I, cambia a la de Mi menor justo en el Cmaj7.' },
+      { title: 'Cuartas', text: 'Toca las notas de la pentatónica de dos en dos, a distancia de cuarta (La–Re, Do–Fa, Re–Sol): es el sonido abierto del jazz modal de los años 60.' },
+    ],
+    items: [
+      { t: 'call-response', phrases: ['pent-superimpose', 'pent-fourths', 'dorian-sixth'], keys: ['C', 'D', 'F'] },
+      { t: 'play-scale', scales: ['pentMinor'], keys: ['D', 'E', 'A'], ways: ['terceras', 'grupos4'] },
+      { t: 'ear-scale', scales: ['pentMinor', 'dorian', 'pentMajor'] },
+    ],
+    play: { k: 'workshop', progression: 'iiVI', key: 'C', style: 'swing', bpm: 110, ideas: ['targets', 'motif'], prompts: ['Vuelta 1: solo Re menor pentatónica.', 'Vuelta 2: cambia a Mi menor pentatónica en el Cmaj7.', 'Vuelta 3: en cuartas.'], text: 'Pentatónicas sobre el ii-V-I.' },
+  },
+  {
     id: 's3-swing', level: 3, track: 'shared', title: 'Síncopas y fraseo', goal: 'Tocar a contratiempo con seguridad.',
     tips: [{ title: 'Empezar en cualquier parte', text: 'Las frases de jazz rara vez empiezan en el tiempo 1. Practica entradas en el «y» de cada tiempo.' }],
     teaches: ['sincopa'],
@@ -403,12 +469,89 @@ export const UNITS: Unit[] = [
     guide: ['th-secondary'],
   },
   {
-    id: 's4-bebop', level: 4, track: 'shared', title: 'Lenguaje bebop', goal: 'Líneas largas con escala bebop y enclosures.',
-    tips: [{ title: 'Escala bebop', text: 'Mixolidio + 7ª mayor de paso: en corcheas desde una nota del acorde, las notas del acorde caen en los tiempos.' }],
+    id: 's4-diatonic', level: 4, track: 'shared', title: 'Patrones diatónicos', goal: 'Construir frases dentro de la tonalidad con células que se repiten.',
+    tips: [
+      { title: 'Una célula, muchas notas de partida', text: 'Un patrón diatónico es una forma pequeña (1-2-3-5, 1-3-5-3, grupos de 4) que se repite empezando en cada nota de la escala, usando solo notas de la tonalidad.' },
+      { title: '1-2-3-5', text: 'La célula más usada del jazz: tres notas por grado y un salto a la 5ª. Tocada desde la fundamental y desde la 3ª de cada acorde, ya es una línea que sigue los cambios.' },
+      { title: 'Cómo practicarlos', text: 'Por terceras, en grupos de 3 y de 4, subiendo y bajando, en las escalas de los tres acordes del ii-V-I. Luego en las 12 tonalidades.' },
+    ],
+    items: [
+      { t: 'play-scale', scales: ['major', 'dorian', 'mixolydian'], keys: ['C', 'F', 'G', 'Bb'], ways: ['terceras', 'grupos3', 'grupos4'] },
+      { t: 'call-response', phrases: ['diatonic-1235', 'iiVI-arp'], keys: ['C', 'F', 'Bb'] },
+    ],
+    play: { k: 'workshop', progression: 'iiVI', key: 'F', style: 'swing', bpm: 110, ideas: ['arpeggios', 'targets'], prompts: ['Vuelta 1: 1-2-3-5 desde la fundamental de cada acorde.', 'Vuelta 2: desde la 3ª.', 'Vuelta 3: grupos de 4 bajando.'], text: 'Células diatónicas sobre el ii-V-I.' },
+  },
+  {
+    id: 's4-arpchrom', level: 4, track: 'shared', title: 'Arpegios que suben, cromatismos que bajan', goal: 'La forma más básica de una línea bebop: arpegio hacia arriba y bajada por semitonos.',
+    tips: [
+      { title: 'Subir por el acorde', text: 'Subir por el arpegio (1-3-5-7) deja claro el acorde en un instante: son cuatro notas que «dicen» su nombre.' },
+      { title: 'Bajar por semitonos', text: 'Desde arriba, baja por semitonos hasta una nota del acorde siguiente: Re – Re♭ – Do → Si (la 3ª de G7). La bajada cromática llena el espacio y termina en una nota guía.' },
+      { title: 'El equilibrio', text: 'Saltos hacia arriba, grados conjuntos hacia abajo: casi todas las líneas de Parker y Gillespie tienen esa forma de ola.' },
+    ],
+    items: [
+      { t: 'play-arp', chords: ['Dm7', 'G7', 'Cmaj7', 'Gm7', 'C7', 'Fmaj7'], ways: ['sube'] },
+      { t: 'call-response', phrases: ['arp-chrom', 'iiVI-chromatic'], keys: ['C', 'F', 'Bb'] },
+    ],
+    play: { k: 'workshop', progression: 'iiVI', key: 'Bb', style: 'swing', bpm: 110, ideas: ['arpeggios', 'targets'], text: 'Arpegio hacia arriba y cromatismo hacia abajo en cada acorde.' },
+  },
+  {
+    id: 's4-enclosures', level: 4, track: 'shared', title: 'Aproximaciones dobles y enclosures', goal: 'Rodear y alcanzar las notas guía de varias maneras.',
+    tips: [
+      { title: 'Aproximación doble', text: 'Dos notas cromáticas seguidas hacia el objetivo: Re – Re♯ → Mi o Re – Re♭ – Do → Si. Van en los contratiempos; el objetivo, en el tiempo.' },
+      { title: 'Tres enclosures', text: 'Rodear la nota objetivo antes de tocarla: las dos notas vecinas de la escala (Sol – Mi → Fa), la de arriba de la escala y la de abajo cromática (Fa – Re♯ → Mi), o las dos cromáticas (Fa♯ – Mi → Fa).' },
+      { title: 'Primero el objetivo', text: 'Elige la nota de llegada (la 3ª del acorde siguiente) y canta solo esa. Después agrega el rodeo hacia atrás.' },
+    ],
+    teaches: ['aproximacion'],
+    items: [
+      { t: 'call-response', phrases: ['iiVI-double-approach', 'enclosure-chromatic', 'iiVI-enclosure'], keys: ['C', 'F', 'Bb'] },
+      { t: 'quiz', kind: 'guide-tone' },
+    ],
+    play: { k: 'workshop', progression: 'iiVI', key: 'C', style: 'swing', bpm: 110, ideas: ['targets', 'guide'], prompts: ['Vuelta 1: llega a cada 3ª con una aproximación doble.', 'Vuelta 2: con un enclosure.', 'Vuelta 3: alterna las dos.'], text: 'Aproximaciones y enclosures a las notas guía.' },
+  },
+  {
+    id: 's4-bebop', level: 4, track: 'shared', title: 'Escalas bebop: dominante, menor y mayor', goal: 'Líneas largas en corcheas con las notas del acorde en los tiempos.',
+    tips: [
+      { title: 'La nota de paso', text: 'Una escala de 7 notas en corcheas se desfasa: las notas del acorde terminan en los contratiempos. Las escalas bebop agregan una octava nota de paso para que, bajando desde una nota del acorde, el 1-3-5-7 caiga siempre en el tiempo.' },
+      { title: 'Bebop dominante', text: 'Mixolidio + 7ª mayor de paso (Sol-Fa♯-Fa sobre G7). Para los acordes de séptima y el blues.' },
+      { title: 'Bebop menor', text: 'Dórico + 7ª mayor de paso entre la tónica y la ♭7 (Re-Do♯-Do sobre Dm7). Es la misma escala que la bebop dominante de su V (G7), empezando en Re.' },
+      { title: 'Bebop mayor', text: 'Escala mayor + ♯5 de paso entre el 5 y el 6 (Sol-Sol♯-La sobre Cmaj7). Bajando desde Do, Sol o Mi, caen en los tiempos las notas de C6 (1-3-5-6).' },
+    ],
     teaches: ['bebop'],
-    items: [{ t: 'call-response', phrases: ['bebop-dominant', 'iiVI-enclosure'], keys: ['F', 'Bb', 'C'] }, { t: 'ear-scale', scales: ['bebopDominant', 'mixolydian', 'dorian'] }, { t: 'play-scale', scales: ['bebopDominant'], keys: ['G', 'C', 'F'], ways: ['sube', 'baja', 'subeBaja'] }],
+    items: [
+      { t: 'call-response', phrases: ['bebop-dominant', 'bebop-dorian', 'bebop-major-iiVI'], keys: ['F', 'Bb', 'C'] },
+      { t: 'ear-scale', scales: ['bebopDominant', 'mixolydian', 'dorian', 'bebopMajor'] },
+      { t: 'play-scale', scales: ['bebopDominant'], keys: ['G', 'C', 'F'], ways: ['sube', 'baja', 'subeBaja'] },
+      { t: 'play-scale', scales: ['bebopDorian', 'bebopMajor'], keys: ['D', 'C', 'G'], ways: ['baja', 'subeBaja'] },
+    ],
     play: { k: 'workshop', progression: 'jazzBlues', key: 'F', style: 'swing', bpm: 140, ideas: ['bebop'], text: 'Líneas bebop sobre el blues.' },
     guide: ['sx-bebop'],
+  },
+  {
+    id: 's4-triplets', level: 4, track: 'shared', title: 'Tresillos y grupos de cuatro', goal: 'Sumar tresillos y tetracordios (grupos de 4 notas) a tus corcheas.',
+    tips: [
+      { title: 'El tresillo de corchea', text: 'Tres notas en un tiempo: «1-tri-pi». En el bebop sirve para subir rápido un arpegio (Re-Fa-La) o para un giro que baja (Mi-Re-Do) y volver enseguida a las corcheas.' },
+      { title: 'Tetracordios', text: 'Cuatro notas seguidas de la escala (1-2-3-4 o 5-6-7-8). Una escala mayor son dos tetracordios iguales separados por un tono: practicarlos por separado y moverlos por la escala da otra forma de recorrerla.' },
+      { title: 'Ritmo primero', text: 'Antes de las notas, marca el ritmo: corchea, corchea, tresillo, negra. Si el ritmo es firme, las notas se acomodan solas.' },
+    ],
+    items: [
+      { t: 'call-response', phrases: ['triplets-iiVI', 'pent-rolling'], keys: ['C', 'F'] },
+      { t: 'play-scale', scales: ['major', 'bebopDominant'], keys: ['C', 'F', 'G'], ways: ['grupos4'] },
+      { t: 'ear-rhythm', patterns: R3 },
+    ],
+    play: { k: 'workshop', progression: 'iiVI', key: 'C', style: 'swing', bpm: 100, ideas: ['arpeggios', 'bebop'], prompts: ['Vuelta 1: un tresillo de arpegio al empezar cada acorde.', 'Vuelta 2: tetracordios bajando.', 'Vuelta 3: mezcla corcheas, tresillos y grupos de 4.'], text: 'Tresillos y tetracordios sobre el ii-V-I.' },
+  },
+  {
+    id: 's4-lines', level: 4, track: 'shared', title: 'Construir y combinar líneas', goal: 'Encadenar arpegios, escalas, cromatismos y enclosures en una línea larga.',
+    tips: [
+      { title: 'Las piezas', text: 'Ya tienes las piezas: arpegio, escala (bebop), aproximación, enclosure, tresillo y patrón diatónico. Una línea bebop es una combinación de 3 o 4 de ellas, sin cortar las corcheas.' },
+      { title: 'La regla del cambio', text: 'Al cambiar de acorde, muévete por grado conjunto (un tono o un semitono) a una nota del acorde nuevo. Así una pieza se encadena con la siguiente y la línea no se rompe.' },
+      { title: 'Extender una frase', text: 'Toma una frase de dos compases y alárgala: agrega un enclosure antes de la última nota, o un arpegio después. Luego cambia el orden de las piezas.' },
+    ],
+    items: [
+      { t: 'call-response', phrases: ['line-connect', 'arp-chrom', 'bebop-major-iiVI'], keys: ['C', 'F', 'Bb'] },
+      { t: 'call-response', phrases: ['iiVI-chromatic', 'enclosure-chromatic', 'triplets-iiVI'], keys: ['Eb', 'G'] },
+    ],
+    play: { k: 'workshop', progression: 'iiVI', key: 'F', style: 'swing', bpm: 120, ideas: ['bebop', 'targets', 'arpeggios'], prompts: ['Vuelta 1: arpegio + escala.', 'Vuelta 2: escala + enclosure.', 'Vuelta 3: arpegio + cromatismo + tresillo.', 'Vuelta 4: una línea de tres compases sin parar.'], text: 'Combina dos o tres piezas por vuelta.' },
   },
   {
     id: 's4-standards', level: 4, track: 'shared', title: 'Tus primeros standards', goal: 'Autumn Leaves y Blue Bossa completos.',
@@ -424,6 +567,50 @@ export const UNITS: Unit[] = [
   },
   // ======================================================= NIVEL 5
   {
+    id: 's5-upper', level: 5, track: 'shared', title: 'Superestructuras: 9, 11 y 13', goal: 'Tocar las tensiones con arpegios que empiezan más arriba en el acorde.',
+    tips: [
+      { title: 'Seguir apilando terceras', text: 'Sobre 1-3-5-7 siguen la 9ª, la 11ª y la 13ª (son la 2ª, la 4ª y la 6ª una octava más arriba). En Dm7: Mi (9), Sol (11), Si (13).' },
+      { title: 'Arpegio desde la 3ª', text: 'Empezar el arpegio en la 3ª (3-5-7-9) en vez de la fundamental: Fa-La-Do-Mi sobre Dm7 es un Fmaj7, Si-Re-Fa-La sobre G7 es un Bm7♭5. Suena «por encima» del acorde y termina en la 9ª.' },
+      { title: 'Desde la 5ª y la 7ª', text: 'Desde la 5ª (5-7-9-11) y desde la 7ª (7-9-11-13) llegas a la 11ª y a la 13ª. Sobre un dominante, la 11ª natural choca con la 3ª: usa la 13ª o la ♯11.' },
+    ],
+    items: [
+      { t: 'play-arp', chords: ['Dm9', 'G9', 'Cmaj9', 'Fmaj9', 'Bb9'], ways: ['sube', 'baja'] },
+      { t: 'ear-chord', qualities: ['maj7', 'maj9', 'm9', '9'] },
+      { t: 'call-response', phrases: ['iiVI-3to9'], keys: ['C', 'F', 'Bb'] },
+    ],
+    play: { k: 'workshop', progression: 'iiVI', key: 'Bb', style: 'swing', bpm: 110, ideas: ['arpeggios', 'targets'], prompts: ['Vuelta 1: arpegio 1-3-5-7 de cada acorde.', 'Vuelta 2: desde la 3ª (3-5-7-9).', 'Vuelta 3: desde la 5ª, termina en la 13ª del V7.'], text: 'Superestructuras sobre el ii-V-I.' },
+    guide: ['th-tensions'],
+  },
+  {
+    id: 's5-dim', level: 5, track: 'shared', title: 'Lenguaje disminuido', goal: 'Usar el arpegio y la escala disminuida sobre los dominantes.',
+    tips: [
+      { title: 'El V7♭9 es un disminuido', text: 'Quita la fundamental de G7♭9 y queda Si-Re-Fa-La♭: un acorde disminuido (Bdim7). Por eso el arpegio disminuido desde la 3ª de cualquier dominante suena a V7♭9.' },
+      { title: 'Simétrico', text: 'El disminuido se repite cada 3 semitonos: Bdim7 = Ddim7 = Fdim7 = A♭dim7. Un solo arpegio sirve para cuatro dominantes (G7, B♭7, D♭7, E7).' },
+      { title: 'La escala semitono-tono', text: 'Sol-La♭-Si♭-Si-Do♯-Re-Mi-Fa: alterna semitono y tono. Contiene la ♭9, la ♯9, la ♯11 y la 13 del G7. Sirve para el V7 que resuelve, sobre todo en menor.' },
+    ],
+    items: [
+      { t: 'play-arp', chords: ['Bdim7', 'C#dim7', 'F#dim7', 'G7b9'], ways: ['sube', 'subeBaja'] },
+      { t: 'play-scale', scales: ['dimHW'], keys: ['G', 'C', 'D'], ways: ['sube', 'baja'] },
+      { t: 'ear-scale', scales: ['dimHW', 'mixolydian', 'bebopDominant'] },
+      { t: 'call-response', phrases: ['dim-over-V', 'iiVImin-line'], keys: ['C', 'F', 'G'] },
+    ],
+    play: { k: 'workshop', progression: 'iiVImin', key: 'C', style: 'swing', bpm: 100, ideas: ['arpeggios', 'targets'], prompts: ['Vuelta 1: arpegio disminuido desde la 3ª del V7.', 'Vuelta 2: escala semitono-tono sobre el V7.', 'Vuelta 3: resuelve siempre a la 3ª del i.'], text: 'Disminuido sobre el V7 del ii-V-i menor.' },
+  },
+  {
+    id: 's5-bebop-progs', level: 5, track: 'shared', title: 'Progresiones bebop y blues bebop', goal: 'Seguir las secuencias del bebop: ciclos de dominantes y el blues reharmonizado.',
+    tips: [
+      { title: 'Ciclo de dominantes', text: 'Dominantes que caen por quintas (D7 – G7 – C7 – F7): cada uno es el V del siguiente. Está en el puente del rhythm changes y en cientos de temas. Sigue las notas guía: la 3ª de cada uno baja medio tono a la 7ª del siguiente (Fa♯ → Fa).' },
+      { title: 'El blues de Parker', text: 'Charlie Parker reharmonizó el blues con ii–V que bajan por semitonos (compases 2 a 8) antes del IV y del turnaround. Sigue siendo un blues de 12 compases: piensa en «ii–V hacia dónde» en cada compás.' },
+      { title: 'Lenguaje bebop en el blues', text: 'En el blues bebop se mezclan las dos cosas: frases de blues (pentatónica, ♭3 → 3) y líneas bebop que siguen cada ii–V.' },
+    ],
+    items: [
+      { t: 'ear-prog', progs: ['dominantCycle', 'secDom', 'I-vi-ii-V'] },
+      { t: 'quiz', kind: 'guide-tone' },
+      { t: 'call-response', phrases: ['bebop-dominant', 'iiVI-enclosure', 'blues-major-minor'], keys: ['F', 'Bb'] },
+    ],
+    play: { k: 'workshop', progression: 'birdBlues', key: 'F', style: 'swing', bpm: 120, ideas: ['guide', 'bebop', 'blues'], prompts: ['Vuelta 1: solo notas guía.', 'Vuelta 2: una frase por ii–V.', 'Vuelta 3: mezcla frases de blues y líneas bebop.'], text: 'Blues bebop en Fa.' },
+  },
+  {
     id: 's5-rhythm', level: 5, track: 'shared', title: 'Rhythm changes', goal: 'Turnarounds rápidos al estilo bebop.',
     tips: [{ title: 'Dos acordes por compás', text: 'Rhythm changes: la forma de «I Got Rhythm» (AABA de 32 compases). La sección A es un I-VI-ii-V cada dos compases: piensa en notas guía y frases cortas.' }],
     teaches: ['rhythm-changes'],
@@ -431,10 +618,34 @@ export const UNITS: Unit[] = [
     play: { k: 'workshop', progression: 'rhythmA', key: 'Bb', style: 'swing', bpm: 150, ideas: ['bebop', 'guide'], text: 'Rhythm changes (A) en Si♭.' },
   },
   {
+    id: 's5-double', level: 5, track: 'shared', title: 'Double time y vocabulario rítmico', goal: 'Frases al doble de velocidad y ritmos del bebop que empiezan a contratiempo.',
+    tips: [
+      { title: 'Double time', text: 'Tocar en semicorcheas sobre una armonía que sigue igual: cuatro notas por tiempo en vez de dos. Practícalo con el metrónomo a la mitad del tempo y vuelve a las corcheas sin perder el pulso.' },
+      { title: 'Empezar a contratiempo', text: 'Las frases bebop casi nunca empiezan en el 1: empiezan en el «y» del 1, del 2 o del 4, y terminan en un contratiempo con una nota corta y acentuada.' },
+      { title: 'Mezclar figuras', text: 'Corcheas, tresillos, semicorcheas y silencios en una misma frase. El vocabulario rítmico es tan importante como las notas: una misma línea suena distinta con otro ritmo.' },
+    ],
+    items: [
+      { t: 'tap-rhythm', patterns: RB4, bpm: 96, swing: true },
+      { t: 'ear-rhythm', patterns: RB4 },
+      { t: 'call-response', phrases: ['double-time', 'triplets-iiVI'], keys: ['C', 'F'] },
+    ],
+    play: { k: 'workshop', progression: 'iiVI', key: 'F', style: 'swing', bpm: 80, ideas: ['bebop', 'space'], prompts: ['Vuelta 1: corcheas que empiezan en el «y» del 1.', 'Vuelta 2: un compás en semicorcheas y el siguiente en corcheas.', 'Vuelta 3: mezcla corcheas, tresillos y semicorcheas.'], text: 'Tempo lento para el double time.' },
+  },
+  {
     id: 's5-keys', level: 5, track: 'shared', title: 'Las 12 tonalidades', goal: 'Tocar lo mismo en cualquier tonalidad.',
     tips: [{ title: 'Círculo de cuartas', text: 'C-F-B♭-E♭-A♭-D♭-G♭-B-E-A-D-G: el orden en que se mueve la música (y en el que practican los jazzistas).' }],
     items: [{ t: 'order-scale', scales: ['major', 'dorian', 'mixolydian'], keys: ['Db', 'Ab', 'E', 'B', 'F#', 'Eb'] }, { t: 'quiz', kind: 'scale-notes' }, { t: 'quiz', kind: 'chord-notes' }, { t: 'play-scale', scales: ['major', 'dorian', 'mixolydian'], keys: ['Db', 'Ab', 'E', 'B', 'F#', 'Eb'] }],
     play: { k: 'workshop', progression: 'iiVI', key: 'Db', style: 'swing', bpm: 120, ideas: ['targets', 'arpeggios'], text: 'Cambia la tonalidad cada 4 vueltas.' },
+  },
+  {
+    id: 's5-thematic', level: 5, track: 'shared', title: 'Desarrollo temático: escribe un estudio', goal: 'Desarrollar un motivo y escribir tu propio estudio de 8 compases.',
+    tips: [
+      { title: 'Un motivo', text: 'Un motivo son 3 a 5 notas con un ritmo reconocible. Desarrollarlo es repetirlo cambiando algo: transportarlo a otro acorde, invertir su dirección, alargar o acortar su ritmo, o agregarle un enclosure.' },
+      { title: 'Escribir un estudio', text: 'Un estudio es un solo escrito para practicar un recurso. Escribe 8 compases sobre un ii-V-I: un motivo en el compás 1, sus variaciones en los compases 3, 5 y 7, y líneas bebop que los conecten.' },
+      { title: 'Grábalo y corrígelo', text: 'Toca tu estudio, grábalo y escúchalo al día siguiente: ¿se reconoce el motivo en cada variación?, ¿las notas del acorde caen en los tiempos?' },
+    ],
+    items: [{ t: 'call-response', phrases: ['blues-motif', 'pent-repeat'], keys: ['F', 'Bb'] }, { t: 'quiz', kind: 'guide-tone' }],
+    play: { k: 'record', prompt: 'Toca tu estudio de 8 compases sobre el ii-V-I.', criteria: ['El motivo se reconoce en cada variación.', 'Las notas del acorde caen en los tiempos fuertes.', 'Usas al menos dos recursos: enclosure, cromatismo, tresillo o escala bebop.', 'El final resuelve en una nota del I.'], text: 'Grábate tocando tu estudio.' },
   },
   {
     id: 's5-solo', level: 5, track: 'shared', title: 'Construir un solo completo', goal: 'Tres choruses con arco de energía.',
@@ -444,7 +655,11 @@ export const UNITS: Unit[] = [
   },
   {
     id: 's5-transcribe', level: 5, track: 'shared', title: 'Transcribir de oído', goal: 'Aprender de las grabaciones, como los grandes.',
-    tips: [{ title: 'Transcribir', text: 'Elige 4 compases de un solo que te guste, ralentízalos sin cambiar el tono, cántalos y tócalos. Luego analiza qué notas usa sobre cada acorde.' }],
+    tips: [
+      { title: 'Transcribir', text: 'Elige 4 compases de un solo que te guste, ralentízalos sin cambiar el tono, cántalos y tócalos. Luego analiza qué notas usa sobre cada acorde.' },
+      { title: 'Los maestros del bebop', text: 'Charlie Parker (saxo alto), Dizzy Gillespie (trompeta), Bud Powell (piano), Sonny Stitt y Dexter Gordon (saxos) crearon el lenguaje que estudiaste en este nivel. Escucha sus grabaciones de blues y de rhythm changes.' },
+      { title: 'Qué buscar', text: 'Al analizar 4 compases, marca cada recurso que reconozcas: arpegio desde la 3ª, enclosure, aproximación cromática, escala bebop, tresillo, disminuido sobre el V7, double time. Luego toma uno y úsalo en tus propias frases en las 12 tonalidades.' },
+    ],
     items: [{ t: 'ear-same' }, { t: 'call-response', phrases: ['iiVI-chromatic', 'blues-descent'] }],
     play: { k: 'studio', text: 'Abre el Estudio, carga una grabación tuya o con licencia, y transcribe 4 compases.' },
   },

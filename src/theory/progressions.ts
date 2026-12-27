@@ -95,6 +95,20 @@ export const PROGRESSIONS: ProgressionTemplate[] = [
     ],
   },
   {
+    id: 'dominantCycle', name: 'Ciclo de dominantes (puente del rhythm changes)', level: 3,
+    description: 'Cuatro dominantes que caen por quintas, dos compases cada uno: III7 – VI7 – II7 – V7. Cada uno es el V del siguiente: sigue las notas guía (la 3ª baja medio tono a la 7ª del siguiente).',
+    bars: [[B('3', '7', 'III7')], [B('3', '7', 'III7')], [B('6', '7', 'VI7')], [B('6', '7', 'VI7')], [B('2', '7', 'II7')], [B('2', '7', 'II7')], [B('5', '7', 'V7')], [B('5', '7', 'V7')]],
+  },
+  {
+    id: 'birdBlues', name: 'Blues bebop («Bird blues»)', level: 3,
+    description: 'El blues que reharmonizaron Charlie Parker y los boppers: una cadena de ii–V que baja por semitonos (compases 2–8) antes del IV y del turnaround. Mismo blues de 12 compases, muchos más acordes.',
+    bars: [
+      [B('1', 'maj7', 'Imaj7')], [B('7', 'm7b5', 'viiø'), B('3', '7', 'III7')], [B('6', 'm7', 'vi m7'), B('2', '7', 'II7')], [B('5', 'm7', 'v m7'), B('1', '7', 'I7')],
+      [B('4', '7', 'IV7')], [B('4', 'm7', 'iv m7'), B('b7', '7', '♭VII7')], [B('3', 'm7', 'iii m7'), B('6', '7', 'VI7')], [B('b3', 'm7', '♭iii m7'), B('b6', '7', '♭VI7')],
+      [B('2', 'm7', 'ii m7')], [B('5', '7', 'V7')], [B('1', 'maj7', 'I'), B('6', '7', 'VI7')], [B('2', 'm7', 'ii m7'), B('5', '7', 'V7')],
+    ],
+  },
+  {
     id: 'dorianVamp', name: 'Vamp modal dórico (i m7 – IV7)', minor: true, level: 2,
     description: 'Dos acordes que repiten: i m7 y IV7. El IV7 contiene la 6ª mayor del dórico: así se oye el modo.',
     bars: [[B('1', 'm7', 'i m7')], [B('4', '7', 'IV7')]],

@@ -26,7 +26,7 @@ const SCALE_CONCEPT: Record<string, Concept> = {
   major: 'escala-mayor', ionian: 'modos-todos', minor: 'menor-natural', aeolian: 'modos-todos',
   dorian: 'modos', mixolydian: 'modos', lydian: 'modos-todos', phrygian: 'modos-todos', locrian: 'modos-todos',
   pentMinor: 'pentatonicas', pentMajor: 'pentatonicas', blues: 'blues-escala', bluesMajor: 'blues-escala',
-  harmonicMinor: 'menor-armonica', bebopDominant: 'bebop',
+  harmonicMinor: 'menor-armonica', bebopDominant: 'bebop', bebopMajor: 'bebop', bebopDorian: 'bebop',
 };
 const PROG_CONCEPT: Record<string, Concept[]> = {
   'I-IV-V': ['i-iv-v'], iiVI: ['ii-v-i'], iiVIshort: ['ii-v-i'], 'I-vi-ii-V': ['turnaround'], iiVImin: ['ii-v-i-menor'],
